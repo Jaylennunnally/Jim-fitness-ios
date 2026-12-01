@@ -24,31 +24,72 @@ header h1{margin:0;font-size:30px;font-weight:800;letter-spacing:-.5px}header h1
 svg text{fill:var(--mute);font-size:10px}
 .qa{display:flex;gap:8px;margin-bottom:10px}.qa input{flex:1;min-width:0;background:var(--card2);border:0;color:var(--ink);padding:13px;border-radius:14px;font-size:16px}
 .qa button,.btn{border:0;background:var(--baby);color:#0a1128;border-radius:14px;padding:0 16px;font-weight:800;font-size:15px}
-.empty{color:var(--mute);text-align:center;font-size:14px;padding:6px}#msg{text-align:center;font-size:13px;color:var(--ok);min-height:16px}
+.empty{color:var(--mute);text-align:center;font-size:13px;line-height:1.4;padding:10px 6px}#msg{text-align:center;font-size:13px;color:var(--ok);min-height:16px}
 #status{font-size:11px;color:var(--mute);text-align:center;margin-top:-6px;margin-bottom:10px}
 #splash{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#16306e,#0a1128 70%);transition:opacity .35s}
 #splash img{width:118px;height:118px;border-radius:27px;box-shadow:0 14px 40px #000a;animation:pop .6s ease}#splash p{color:var(--baby);font-weight:700;letter-spacing:2px;margin-top:20px}
 @keyframes pop{from{transform:scale(.85);opacity:0}}
-#setup{display:none;padding:30px 22px}#setup h1{font-size:28px}#setup input{width:100%;margin:8px 0 16px;background:var(--card2);border:0;color:var(--ink);padding:14px;border-radius:14px;font-size:15px}#setup .btn{width:100%;height:50px}
-#setup p{color:var(--mute);font-size:14px;line-height:1.45}
+#setup,#demoFail{display:none;padding:30px 22px}#setup h1,#demoFail h1{font-size:28px}#setup input{width:100%;margin:8px 0 16px;background:var(--card2);border:0;color:var(--ink);padding:14px;border-radius:14px;font-size:15px}#setup .btn,#demoFail .btn{width:100%;height:50px}
+#setup p,#demoFail p{color:var(--mute);font-size:14px;line-height:1.45}#setup label{font-size:13px;font-weight:700;color:var(--baby)}
+#setup .logo,#demoFail .logo{display:block;border-radius:15px;box-shadow:0 8px 24px #0008;margin-bottom:6px}#setup h1,#demoFail h1{margin:10px 0 6px}
+.steps{margin:0 0 18px;padding:14px 16px 14px 32px;background:var(--card);border-radius:16px;color:#d5def5;font-size:14px;line-height:1.45}.steps li{margin:4px 0}.steps b{color:var(--baby)}
+#setup code{background:var(--card2);padding:1px 6px;border-radius:6px;color:var(--baby);font-size:13px}
+.cur{background:#4fa8ff1a;border-radius:12px;padding:10px 12px;color:var(--baby)!important}.cur:empty{display:none}
+.ghost.link{display:block;width:100%;height:44px;border-radius:14px;font-size:14px;margin-top:4px}.btn:disabled{opacity:.6}
+.fine{text-align:center;font-size:13px!important;margin-top:18px}.fine a{color:var(--baby)}
+.nav button:disabled{opacity:.3}.empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 14px 12px}.views button{height:52px;border:0;border-radius:16px;background:var(--card);color:var(--mute);font-weight:800;font-size:16px}.views button.on{background:var(--baby);color:#0a1128}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seg button{height:48px;border:0;border-radius:14px;background:var(--card2);color:var(--ink);font-weight:800;font-size:15px}.seg button.on{background:var(--baby);color:#0a1128}
+.banner{color:var(--mute);font-size:13px;line-height:1.4;margin:12px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.banner:empty{display:none}
+.days{display:flex;gap:8px;overflow-x:auto;margin-top:14px;padding-bottom:2px;scrollbar-width:none}.days button{flex:0 0 68px;height:56px;border:0;border-radius:14px;background:var(--card2);color:var(--mute);font-weight:800;padding:0}.days button b{display:block;font-size:14px}.days button small{display:block;font-size:10px;font-weight:700;margin-top:2px}.days button.on{background:var(--baby);color:#0a1128}.days button.today:not(.on){box-shadow:inset 0 0 0 1px var(--baby)}
+.card h2.focus{margin:12px 0 0;font-size:28px;font-weight:800;letter-spacing:-.4px;color:var(--ink);text-transform:none}
+.ex{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:transparent;color:inherit;border:0;border-top:1px solid #ffffff12;padding:10px 0;min-height:72px;font:inherit}
+.ex .box{flex:none;width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;border:2px solid #ffffff2e;font-size:26px;font-weight:800;color:#0a1128}
+.ex.on .box{background:var(--ok);border-color:var(--ok)}.ex .copy{min-width:0}.ex .nm{display:block;font-size:17px;font-weight:800}.ex .rx{display:block;font-size:20px;font-weight:800;color:var(--baby);margin-top:2px}.ex .meta{display:block;font-size:13px;color:var(--mute);margin-top:3px;line-height:1.35}.ex.on .nm{text-decoration:line-through;opacity:.6}
+.block{padding-top:6px}.block .mh{margin-top:10px}.wide{display:block;width:100%;height:50px;margin-top:8px}.bad{color:#ff8a8a}
 </style></head><body>
 <div id="splash"><img src="icon-512.png" alt="JIM"><p>STAY LOCKED IN</p></div>
-<section id="setup"><h1>Connect JIM</h1>
-<p>One-time setup. Paste your Apps Script <b>/exec</b> link and the secret token you set with <code>setupToken</code>. They're saved only on this phone.</p>
-<label>Web app URL</label><input id="sUrl" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="off" autocorrect="off">
-<label>Token</label><input id="sKey" placeholder="your secret token" autocapitalize="off" autocorrect="off">
-<button class="btn" id="sGo">Connect</button><p id="sErr" style="color:#ff8a8a"></p></section>
+<section id="setup"><img class="logo" src="icon-192.png" alt="" width="64" height="64"><h1>Connect JIM</h1>
+<p>JIM reads from <b>your own</b> tracker sheet. Each person (and each phone) connects with their own Apps Script <b>/exec</b> link and their own secret token.</p>
+<ul class="steps"><li>Use the link and token from <b>your</b> copy of the sheet, the one you set with <code>setupToken</code>.</li>
+<li>Don’t use someone else’s link or token. You’d see and log into their data, not yours.</li>
+<li>Both are saved only on this phone. Nothing is sent anywhere except your own sheet.</li></ul>
+<p id="sCur" class="cur"></p>
+<label for="sUrl">Your web app link (/exec)</label><input id="sUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">
+<label for="sKey">Your token</label><input id="sKey" type="text" placeholder="the secret phrase from your setupToken" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">
+<button type="button" class="btn" id="sGo">Connect</button><p id="sErr" style="color:#ff8a8a"></p>
+<button type="button" class="ghost link" id="sCancel" style="display:none">Cancel, keep current connection</button>
+<p class="fine">Just looking? <a href="demo.html">Preview with sample data</a>.</p></section>
+<section id="demoFail"><img class="logo" src="icon-192.png" alt="" width="64" height="64"><h1>Sample data didn’t load</h1>
+<p>Demo mode couldn’t load its sample file, so this page stayed disconnected. Nothing was saved.</p>
+<button type="button" class="btn" id="demoRetry">Try again</button>
+<button type="button" class="ghost link" id="demoExit">Leave demo</button></section>
 <main id="app" style="display:none">
-<header><h1 id="dlabel">Today<small id="dsub"></small></h1><div class="nav"><button id="prev">‹</button><button id="next">›</button><button id="ref">↻</button></div></header>
+<header><h1 id="dlabel">Today<small id="dsub"></small></h1><div class="nav"><button type="button" id="prev">‹</button><button type="button" id="next">›</button><button type="button" id="ref" aria-label="Refresh">↻</button></div></header>
+<div class="views" id="views"><button type="button" id="tabDash" class="on" aria-pressed="true">Nutrition</button><button type="button" id="tabSplit" aria-pressed="false">My Split</button></div>
 <div id="status"></div>
+<div id="dash">
 <div class="card"><h2>Calories</h2><div class="hero"><svg id="calRing" width="132" height="132"></svg><div><div class="big" id="left">–</div><div class="sub">remaining</div></div></div>
 <div class="eq"><div><b id="goal">–</b>Goal</div><div><b id="eaten">–</b>Food</div><div><b id="pct">–</b>of goal</div></div></div>
 <div class="card"><h2>Macros</h2><div class="macros" id="macros"></div></div>
 <div class="card"><h2>Meals</h2><div id="meals"></div></div>
 <div class="card"><h2>This week</h2><div class="week" id="week"></div><div class="stats" id="wstats"></div></div>
 <div class="card"><h2>Weight</h2><div id="wt"></div></div>
-<div class="card"><h2>Quick add</h2><div class="qa"><input id="qW" type="number" inputmode="decimal" placeholder="Weight (lb)"><button data-f="weight">Log</button></div>
-<div class="qa"><input id="qH" type="number" inputmode="decimal" placeholder="Water (L)"><button data-f="water">Add</button></div><div id="msg"></div></div>
-<p style="text-align:center"><button class="ghost" style="width:auto;padding:0 14px;border-radius:12px;font-size:12px" id="reset">Change connection</button></p>
+<div class="card"><h2>Quick add</h2><div class="qa"><input id="qW" type="number" inputmode="decimal" placeholder="Weight (lb)"><button type="button" data-f="weight">Log</button></div>
+<div class="qa"><input id="qH" type="number" inputmode="decimal" placeholder="Water (L)"><button type="button" data-f="water">Add</button></div><div id="msg"></div></div>
+</div>
+<section id="splitView" style="display:none">
+<div class="card">
+<div class="seg" id="planSeg"><button type="button" data-act="plan" data-plan="semester">Semester</button><button type="button" data-act="plan" data-plan="break">Break</button></div>
+<p id="splitBanner" class="banner"></p>
+<div class="days" id="splitDays"></div>
+<p class="sub" id="splitWhen"></p>
+<h2 class="focus" id="splitFocus">Today</h2>
+<p class="sub" id="splitMeta"></p>
+</div>
+<div id="splitBody"></div>
+</section>
+<p style="text-align:center"><button type="button" class="ghost" style="width:auto;padding:0 14px;border-radius:12px;font-size:12px" id="reset">Change connection</button></p>
 </main>
+<script src="native.js"></script>
 <script src="app.js"></script></body></html>

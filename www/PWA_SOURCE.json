@@ -1,0 +1,23 @@
+{
+  "repo": "https://github.com/Jaylennunnally/Jim-fitness-pwa",
+  "ref": "main",
+  "sha": "6443d7b72f85f0394896fab2e81a4c9de2f60268",
+  "syncedAt": "2026-12-01T04:14:50.847Z",
+  "files": [
+    "index.html",
+    "app.js",
+    "sw.js",
+    "manifest.json",
+    "demo.html",
+    "demo.js",
+    "icon-192.png",
+    "icon-512.png",
+    "apple-touch-icon.png"
+  ],
+  "shellHooks": [
+    "app.js calls window.jimNative.onExerciseChecked when an exercise is checked on",
+    "app.js calls window.jimNative.onFoodData after a nutrition reload",
+    "index.html loads native.js before app.js",
+    "sw.js cache name is jim-shell-v-ios-<sha> and includes native.js"
+  ]
+}
