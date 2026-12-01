@@ -1,1 +1,20 @@
-{"appId":"com.jaylennunnally.jim","appName":"JIM","webDir":"www","ios":{"contentInset":"never","backgroundColor":"#0a1128"}}
+{
+  "appId": "com.jaylennunnally.jim",
+  "appName": "JIM",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0a1128"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "launchShowDuration": 1200,
+      "launchFadeOutDuration": 300,
+      "backgroundColor": "#0a1128",
+      "showSpinner": false,
+      "splashFullScreen": true,
+      "splashImmersive": false
+    }
+  }
+}
