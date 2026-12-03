@@ -1,5 +1,7 @@
 # JIM Fitness – iPhone app (Capacitor)
 
+Shared instructions for agents are in [AGENTS.md](AGENTS.md). Current status is in [HANDOFF.md](HANDOFF.md).
+
 This wraps the JIM PWA in a real iOS app. Capacitor’s `webDir` is `www/`. That folder is a copy of the static shell from [Jim-fitness-pwa](https://github.com/Jaylennunnally/Jim-fitness-pwa) (`index.html`, `app.js`, icons, and the demo), plus `native.js` for the iOS shell. It talks to your Apps Script JSON API (Code.v2), so it needs that pasted and deployed with **Who has access: Anyone**, plus your token (see the PWA README).
 
 Build 3 is Capacitor **6.2.2** (do not jump to Capacitor 7/8). Bundle id `com.jaylennunnally.jim`. Marketing version **1.0**, build number **3**. The app and every Pod target use iOS **17.0**.
