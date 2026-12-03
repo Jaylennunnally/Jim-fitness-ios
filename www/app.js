@@ -5,7 +5,7 @@ let dashFlight=null,splitFlight=null,dashAbort=null,splitAbort=null,saveAbort=nu
 const desired=new Map(),confirmed=new Map(),acked=new Map(),queues=new Map();
 const SPLIT_KEY='jim_split',SPLIT_FRESH_MS=15000,API_MS=15000,CACHE_V=1;
 const DEMO=/[?&]demo=1\b/.test(location.search);
-const SHELL_V='jim-shell-v11';
+const SHELL_V='jim-shell-v-ios-261b586';
 const EDIT_PREVIEW=/[?&]editpreview=1\b/.test(location.search);
 function canEdit(){return EDIT_PREVIEW||(!DEMO&&jimBackend()==='supabase')}
 function extraSection(title){const text=String(title||'').toLowerCase();if(/\b(cardio|conditioning|treadmill|bike|run|jog)\b/.test(text))return 'cardio';if(/\b(abs|core)\b/.test(text))return 'abs';return 'extra'}

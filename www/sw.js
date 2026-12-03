@@ -26,7 +26,7 @@ self.addEventListener('activate',e=>{
     }
   })());
 });
-function shellToken(text){const m=/jim-shell-v\d+/.exec(text||'');return m?m[0]:''}
+function shellToken(text){const m=/jim-shell-v-ios-[0-9a-f]{7}|jim-shell-v\d+/.exec(text||'');return m?m[0]:''}
 // Cache-first so the app still opens offline. The refresh uses cache:'reload' so the
 // 10-minute GitHub Pages header cannot keep serving the previous shell.
 self.addEventListener('fetch',e=>{

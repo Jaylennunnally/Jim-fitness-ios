@@ -51,7 +51,7 @@ try {
     mkdirSync(dirname(dest), { recursive: true });
     cpSync(join(dir, file), dest);
   }
-  writeFileSync(join(www, 'app.js'), patchApp(readFileSync(join(www, 'app.js'), 'utf8')));
+  writeFileSync(join(www, 'app.js'), patchApp(readFileSync(join(www, 'app.js'), 'utf8'), sha));
   const shellFiles = [...files.filter((file) => file !== 'sw.js').sort(), 'native.js'];
   writeFileSync(join(www, 'sw.js'), patchServiceWorker(readFileSync(join(www, 'sw.js'), 'utf8'), sha, shellFiles));
   writeFileSync(join(www, 'index.html'), injectNativeScript(readFileSync(join(www, 'index.html'), 'utf8')));
@@ -66,7 +66,7 @@ try {
       'app.js calls window.jimNative.onExerciseChecked when an exercise is checked on',
       'app.js calls window.jimNative.onFoodData after a nutrition reload',
       'index.html loads native.js before app.js',
-      'sw.js cache name is jim-shell-v-ios-<sha> and includes native.js plus every copied shell file except sw.js',
+      'sw.js cache name and app.js SHELL_V are both jim-shell-v-ios-<sha>, shellToken matches that name, and the precache includes native.js plus every copied shell file except sw.js',
       'Google Sheet stays the default until the Connect screen chooses Supabase',
     ],
   }, null, 2) + '\n');
@@ -239,6 +239,17 @@ function assertBundledApp(webRoot) {
       process.exit(1);
     }
   }
+  const workerVersion = (sw.match(/const V='([^']+)'/) || [])[1];
+  const pageVersion = (app.match(/const SHELL_V='([^']+)'/) || [])[1];
+  const token = /jim-shell-v-ios-[0-9a-f]{7}|jim-shell-v\d+/.exec(app);
+  if (!workerVersion || workerVersion !== pageVersion || !token || token[0] !== workerVersion) {
+    console.error(`Shell version check would miss an update. Worker ${workerVersion || '(missing)'}, page ${pageVersion || '(missing)'}, token ${token && token[0]}.`);
+    process.exit(1);
+  }
+  if (/^jim-shell-v\d+$/.test(workerVersion)) {
+    console.error(`Cache name ${workerVersion} is the web numbering. The iOS name must be jim-shell-v-ios-<sha> so Build 4's cache is a different key.`);
+    process.exit(1);
+  }
 }
 
 function shellEntries(source) {
@@ -247,7 +258,7 @@ function shellEntries(source) {
   return [...match[1].matchAll(/["']([^"']+)["']/g)].map((item) => item[1]);
 }
 
-function patchApp(source) {
+function patchApp(source, sha) {
   let next = source;
   const exerciseNeedle = 'window.jimNative.onExerciseChecked()';
   const exerciseFrom = "mark.done=next;splitMsg='';renderSplit();";
@@ -266,12 +277,20 @@ function patchApp(source) {
     if (hits !== 1) fail('app.js food hook', `${foodFrom} (found ${hits} times)`);
     next = next.replace(foodFrom, foodTo);
   }
-  return next;
+  const version = iosShellVersion(sha);
+  if (!/const SHELL_V='[^']+'/.test(next)) fail('app.js shell version', "const SHELL_V='…'");
+  return next.replace(/const SHELL_V='[^']+'/, `const SHELL_V='${version}'`);
+}
+
+function iosShellVersion(sha) {
+  return `jim-shell-v-ios-${sha.slice(0, 7)}`;
 }
 
 function patchServiceWorker(source, sha, extraFiles) {
   // demo.html only treats versions named jim-shell-v* (and not the stale v1) as safe.
-  const version = `jim-shell-v-ios-${sha.slice(0, 7)}`;
+  // The web worker's shellToken only matches jim-shell-v followed by digits, which
+  // never matches jim-shell-v-ios-<sha>, so the page and worker would disagree.
+  const version = iosShellVersion(sha);
   if (!/const V='[^']+'/.test(source)) fail('sw.js cache version', "const V='…'");
   let next = source.replace(/const V='[^']+'/, `const V='${version}'`);
   const have = new Set(shellEntries(next));
@@ -282,13 +301,17 @@ function patchServiceWorker(source, sha, extraFiles) {
     add.push(file);
     have.add(file);
   }
-  if (!add.length) return next;
-  if (!/SHELL=\[[^\]]*\]/.test(next)) fail('sw.js shell list', 'SHELL=[…]');
-  return next.replace(/SHELL=\[([^\]]*)\]/, (match, inner) => {
-    const trimmed = inner.trim();
-    const sep = trimmed && !trimmed.endsWith(',') ? ',' : '';
-    return `SHELL=[${inner}${sep}${add.map((file) => `'${file}'`).join(',')}]`;
-  });
+  if (add.length) {
+    if (!/SHELL=\[[^\]]*\]/.test(next)) fail('sw.js shell list', 'SHELL=[…]');
+    next = next.replace(/SHELL=\[([^\]]*)\]/, (match, inner) => {
+      const trimmed = inner.trim();
+      const sep = trimmed && !trimmed.endsWith(',') ? ',' : '';
+      return `SHELL=[${inner}${sep}${add.map((file) => `'${file}'`).join(',')}]`;
+    });
+  }
+  const tokenFn = "function shellToken(text){const m=/jim-shell-v-ios-[0-9a-f]{7}|jim-shell-v\\d+/.exec(text||'');return m?m[0]:''}";
+  if (!/function shellToken\(text\)\{[^}]*\}/.test(next)) fail('sw.js shellToken', 'function shellToken(text){…}');
+  return next.replace(/function shellToken\(text\)\{[^}]*\}/, tokenFn);
 }
 
 function injectNativeScript(html) {

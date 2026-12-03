@@ -22,7 +22,7 @@ What the script keeps on top of the PWA, and what to upstream later (do not push
   - when an exercise is checked on: `if(next&&window.jimNative)window.jimNative.onExerciseChecked();`
   - after a nutrition reload: `if(window.jimNative)window.jimNative.onFoodData(prevFood,d.food,d.today);`
 - `index.html` loads `native.js` before `app.js`.
-- `sw.js` cache name becomes `jim-shell-v-ios-<commit>` (so the PWA’s demo page still accepts the shell). The precache list keeps the PWA’s shell files, adds `native.js`, and adds any copied local file the page or its modules load (including `src/data/jim-data.js`).
+- `sw.js` cache name and `app.js` `SHELL_V` both become `jim-shell-v-ios-<commit>` (the demo page still accepts that name, and it is not Build 4’s `jim-shell-v-ios-6443d7b`). `shellToken` matches the iOS name first, so a newer shell reloads instead of comparing it to the web app’s `jim-shell-v11`. The precache list keeps the PWA’s shell files, adds `native.js`, and adds any copied local file the page or its modules load (including `src/data/jim-data.js`). Activate deletes every other `jim-shell-*` cache.
 
 The PWA already calls `window.jimNative` through `callNative` for those two moments. `scripts/sync-web.mjs` still inserts the calls if a later sync is missing them. They do nothing when `native.js` is absent. The haptic for a new meal fires when a refresh shows more food rows for today than the previous payload.
 

@@ -11,6 +11,12 @@ function read(path) {
   return readFileSync(join(root, path), 'utf8');
 }
 
+function stripComments(source) {
+  return source
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:\\])\/\/.*$/gm, '$1');
+}
+
 function check(name, ok, detail) {
   if (!ok) failures.push(`${name}: ${detail}`);
 }
@@ -47,6 +53,13 @@ check('exercise hook', app.includes('window.jimNative.onExerciseChecked()'), 'ap
 check('food hook', app.includes('window.jimNative.onFoodData'), 'app.js hook missing');
 check('split loader', app.includes("action=split") && app.includes('setMode'), 'My Split runtime missing from app.js');
 check('service worker', sw.includes('native.js') && /jim-shell-v-ios-[0-9a-f]{7}/.test(sw), 'sw.js was not patched');
+const swVersion = (sw.match(/const V='([^']+)'/) || [])[1] || '';
+const appVersion = (app.match(/const SHELL_V='([^']+)'/) || [])[1] || '';
+const tokenMatch = /jim-shell-v-ios-[0-9a-f]{7}|jim-shell-v\d+/.exec(app);
+check('shell versions match', /^jim-shell-v-ios-[0-9a-f]{7}$/.test(swVersion) && swVersion === appVersion, `worker ${swVersion || 'missing'} page ${appVersion || 'missing'}`);
+check('shellToken sees ios version', !!(tokenMatch && tokenMatch[0] === swVersion), tokenMatch ? tokenMatch[0] : 'no token');
+check('old shellToken misses ios name', !/^jim-shell-v\d+$/.test(swVersion), swVersion);
+check('not build 4 cache', swVersion !== 'jim-shell-v-ios-6443d7b', swVersion);
 check('haptics call', native.includes("impact({ style: 'LIGHT' })"), 'native.js missing light impact');
 check('notification copy', native.includes('Log your protein today 💪'), 'notification body missing');
 check('reminder default', native.includes('DEFAULT_HOUR = 20'), 'default reminder hour is not 8 PM');
@@ -139,6 +152,25 @@ function walk(rel) {
 walk('index.html');
 check('bundled references', missingRefs.length === 0, `unresolved: ${missingRefs.join(', ')}`);
 check('install module', seen.has('src/data/install.js') && seen.has('src/data/jim-data.js') && seen.has('src/data/foodSearch.js'), 'index.html does not reach the data modules');
+const installJs = read('www/src/data/install.js');
+check('prod import is the bundle', installJs.includes("import(useSource ? './browser-entry.js' : './jim-data.js')") && installJs.includes("viteFlag('DEV')"), 'install.js no longer loads jim-data.js unless DEV is set');
+const bare = [];
+for (const file of ['www/app.js', 'www/native.js', 'www/src/data/install.js', 'www/src/data/backend.js', 'www/src/data/foodSearch.js', 'www/src/data/jim-data.js']) {
+  const code = stripComments(read(file));
+  for (const match of code.matchAll(/\bfrom\s*["']([^"']+)["']/g)) {
+    if (!match[1].startsWith('.') && !match[1].startsWith('/')) bare.push(`${file} -> ${match[1]}`);
+  }
+  for (const match of code.matchAll(/\bimport\s*\(\s*["']([^"']+)["']/g)) {
+    if (!match[1].startsWith('.') && !match[1].startsWith('/')) bare.push(`${file} import() -> ${match[1]}`);
+  }
+}
+check('no bare prod import', bare.length === 0, bare.join('; '));
+check('dev client is not the prod path', read('www/src/data/supabaseClient.js').includes("from '@supabase/supabase-js'") && !installJs.includes("from '@supabase/supabase-js'"), 'the bare Supabase import leaked into the production loader');
+const chooseAt = app.indexOf('function chooseBackend(next){');
+const chooseEnd = chooseAt < 0 ? -1 : app.indexOf('location.reload()}', chooseAt);
+const choose = chooseAt >= 0 && chooseEnd > chooseAt ? app.slice(chooseAt, chooseEnd + 'location.reload()}'.length) : '';
+check('switch keeps storage', choose.includes("LS.setItem('jim_data_backend',next)") && !choose.includes('removeItem'), 'choosing a backend removes saved data');
+check('sheet keys kept', app.includes("LS.getItem('jim_url')") && app.includes("LS.getItem('jim_key')") && app.includes("LS.getItem('jim_data')") && app.includes("LS.getItem('jim_split_plan')"), 'Build 4 connection keys are no longer read');
 
 if (failures.length) {
   console.error(failures.map((line) => `FAIL ${line}`).join('\n'));
