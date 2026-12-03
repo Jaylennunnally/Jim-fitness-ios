@@ -40,6 +40,7 @@ svg text{fill:var(--mute);font-size:10px}
 .nav button:disabled{opacity:.3}.empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
 .views{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 14px 12px}.views button{height:52px;border:0;border-radius:16px;background:var(--card);color:var(--mute);font-weight:800;font-size:16px}.views button.on{background:var(--baby);color:#0a1128}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seg button{height:48px;border:0;border-radius:14px;background:var(--card2);color:var(--ink);font-weight:800;font-size:15px}.seg button.on{background:var(--baby);color:#0a1128}
+#backendSeg{margin:12px 0 18px}#backendLead{margin-bottom:0}
 .banner{color:var(--mute);font-size:13px;line-height:1.4;margin:12px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.banner:empty{display:none}
 .days{display:flex;gap:8px;overflow-x:auto;margin-top:14px;padding-bottom:2px;scrollbar-width:none}.days button{flex:0 0 68px;height:56px;border:0;border-radius:14px;background:var(--card2);color:var(--mute);font-weight:800;padding:0}.days button b{display:block;font-size:14px}.days button small{display:block;font-size:10px;font-weight:700;margin-top:2px}.days button.on{background:var(--baby);color:#0a1128}.days button.today:not(.on){box-shadow:inset 0 0 0 1px var(--baby)}
 .card h2.focus{margin:12px 0 0;font-size:28px;font-weight:800;letter-spacing:-.4px;color:var(--ink);text-transform:none}
@@ -47,16 +48,111 @@ svg text{fill:var(--mute);font-size:10px}
 .ex .box{flex:none;width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;border:2px solid #ffffff2e;font-size:26px;font-weight:800;color:#0a1128}
 .ex.on .box{background:var(--ok);border-color:var(--ok)}.ex .copy{min-width:0}.ex .nm{display:block;font-size:17px;font-weight:800}.ex .rx{display:block;font-size:20px;font-weight:800;color:var(--baby);margin-top:2px}.ex .meta{display:block;font-size:13px;color:var(--mute);margin-top:3px;line-height:1.35}.ex.on .nm{text-decoration:line-through;opacity:.6}
 .block{padding-top:6px}.block .mh{margin-top:10px}.wide{display:block;width:100%;height:50px;margin-top:8px}.bad{color:#ff8a8a}
+#refreshing{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 14px 12px;padding:10px 14px;border-radius:16px;background:var(--card);color:var(--baby);font-size:14px;font-weight:800}
+#refreshing[hidden]{display:none}.spinner{width:18px;height:18px;border-radius:50%;border:2.5px solid #8ecbff55;border-top-color:var(--baby);border-right-color:var(--baby);animation:spin .7s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.skel .sk-row{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #ffffff12}.skel .sk-row:first-child{border-top:0;padding-top:0}
+.sk{display:block;position:relative;overflow:hidden;background:#ffffff14;border-radius:10px}.sk:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff22,transparent);transform:translateX(-100%);animation:shimmer 1.3s ease-in-out infinite}
+@keyframes shimmer{to{transform:translateX(100%)}}
+.sk-box{width:52px;height:52px;border-radius:16px;flex:none}.sk-copy{flex:1;min-width:0}.sk-line{height:16px;width:72%}.sk-line.short{height:12px;width:42%;margin-top:8px}
+@media (prefers-reduced-motion:reduce){.spinner,.sk:before{animation:none}}
+button.mealbtn{width:100%;text-align:left;background:transparent;border:0;color:inherit;font:inherit;min-height:44px;padding:7px 0}
+.addrow{margin-top:12px}
+.exline{display:flex;gap:8px;align-items:center}
+.exline .ex{flex:1;width:auto;min-width:0}
+.iconbtn{flex:none;min-width:72px;height:48px;padding:0 12px;border:0;border-radius:14px;background:var(--card2);color:var(--baby);font-weight:800;font-size:14px}
+.xrow{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:transparent;color:inherit;border:0;border-top:1px solid #ffffff12;padding:8px 0;min-height:56px;font:inherit}
+.xbox{flex:none;width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;border:2px solid #ffffff2e;font-size:22px;font-weight:800;color:#0a1128}
+.xrow.on .xbox{background:var(--ok);border-color:var(--ok)}
+.xnm{display:block;font-size:17px;font-weight:800}
+.xmeta,.xwhen,.xcount{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.xwhen{margin:8px 0 0}
+.xrow.on .xnm{text-decoration:line-through;opacity:.65}
+.xinfo{padding:10px 0;border-top:1px solid #ffffff12}
+.xinfo b{display:block;font-size:16px}
+.xinfo small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+#editor{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center}
+#editor[hidden]{display:none}
+#editorScrim{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;background:#000a}
+#editorSheet{position:relative;z-index:1;width:min(520px,100%);max-height:min(88vh,760px);overflow:hidden;display:flex;flex-direction:column;background:var(--card);border-radius:22px 22px 0 0;padding:8px 18px calc(env(safe-area-inset-bottom) + 18px)}
+#editorFields{overflow:auto;min-height:0;flex:1}
+#editorSheet h2,#editorErr,.editor-actions,#editorDelete{flex-shrink:0}
+#editorSheet input[type="number"]{-moz-appearance:textfield;appearance:textfield}
+#editorSheet input[type="number"]::-webkit-outer-spin-button,#editorSheet input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+#editorSheet h2{margin:8px 0 4px;font-size:22px;letter-spacing:-.3px}
+#editorSheet label{display:block;margin:14px 0 6px;font-size:13px;font-weight:800;color:var(--baby)}
+#editorSheet input,#editorSheet select,#editorSheet textarea{width:100%;box-sizing:border-box;background:var(--card2);border:0;color:var(--ink);border-radius:14px;padding:14px;font-size:16px;font-family:inherit}
+#editorSheet textarea{min-height:72px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{flex:1 1 30%;min-height:48px;border:0;border-radius:14px;background:var(--card2);color:var(--mute);font-weight:800;font-size:15px}
+.chips button.on{background:var(--baby);color:#0a1128}
+.editor-actions{display:flex;gap:8px;margin-top:16px}
+.editor-actions button,#editorDelete{flex:1;height:52px;border:0;border-radius:14px;font-weight:800;font-size:16px}
+#editorCancel{background:var(--card2);color:var(--baby)}
+#editorSave{background:var(--baby);color:#0a1128}
+#editorDelete{width:100%;margin-top:8px;background:transparent;color:#ff8a8a}
+#editorSave:disabled{opacity:.6}
+.hint{color:var(--mute);font-size:13px;line-height:1.4;margin:8px 0 0}
+.foodline{display:flex;align-items:center;gap:8px;border-top:1px solid #ffffff12}
+.foodmain{flex:1;min-width:0;text-align:left;background:transparent;border:0;color:inherit;font:inherit;padding:10px 0;min-height:52px}
+.foodmain b{display:block;font-size:15px;font-weight:800}
+.foodmain small{display:block;color:var(--mute);font-size:12px;margin-top:2px;line-height:1.35}
+.plus{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:var(--baby);color:#0a1128;font-size:24px;font-weight:800;line-height:1}
+.ftabs{display:flex;gap:8px;margin:10px 0}
+.ftabs button{flex:1;height:40px;border:0;border-radius:12px;background:var(--card2);color:var(--mute);font-weight:800;font-size:13px}
+.ftabs button.on{background:var(--baby);color:#0a1128}
+.foodsearch{display:flex;gap:8px}
+.foodsearch input{flex:1;min-width:0}
+.foodsearch .btn{height:48px;padding:0 14px}
+.searchall{display:block;width:100%;text-align:left;background:transparent;border:0;color:var(--baby);font-weight:800;padding:12px 0;font-size:14px;min-height:44px}
+.attrib{font-size:12px;color:var(--mute);line-height:1.4;margin:8px 0}
+.attrib a{color:var(--baby)}
+.badge{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;background:#7ae7c733;color:var(--f);font-size:10px;font-weight:800;letter-spacing:.3px;vertical-align:middle}
+.stepper{display:flex;gap:8px;align-items:center}
+.stepper button{flex:none;width:48px;height:48px;border:0;border-radius:14px;background:var(--card2);color:var(--ink);font-size:22px;font-weight:800}
+.macrogrid{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;margin:12px 0}
+.macrogrid b{display:block;font-size:18px}
+.macrogrid span{color:var(--mute);font-size:11px}
+.pickname{margin:8px 0 0;font-size:22px}
+.mergegroup{padding:10px 0;border-top:1px solid #ffffff12}
+.mergegroup .keepbtn{flex:none;min-height:36px;padding:0 10px;border:0;border-radius:12px;background:var(--card2);color:var(--baby);font-weight:800;font-size:12px}
+#foodFlow{position:fixed;inset:0;z-index:45;display:flex;align-items:flex-end;justify-content:center}
+#foodFlow[hidden]{display:none}
+#foodScrim{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;background:#000a}
+#foodSheet{position:relative;z-index:1;width:min(520px,100%);height:min(92vh,840px);overflow:hidden;display:flex;flex-direction:column;background:var(--card);border-radius:22px 22px 0 0;padding:8px 18px calc(env(safe-area-inset-bottom) + 14px)}
+#foodBody{overflow:auto;min-height:0;flex:1}
+#foodSheet h2{margin:8px 0 4px;font-size:22px;letter-spacing:-.3px}
+#foodSheet label{display:block;margin:14px 0 6px;font-size:13px;font-weight:800;color:var(--baby)}
+#foodSheet input,#foodSheet select{width:100%;box-sizing:border-box;background:var(--card2);border:0;color:var(--ink);border-radius:14px;padding:14px;font-size:16px;font-family:inherit}
+#foodSheet .foodsearch input,#foodSheet .stepper input{width:auto}
+#foodSheet .stepper input{flex:1;text-align:center}
+#foodSheet input[type="checkbox"]{width:22px;height:22px;padding:0;margin:0;flex:none;border-radius:6px}
+#foodSheet input[type="number"]{-moz-appearance:textfield;appearance:textfield}
+#foodSheet input[type="number"]::-webkit-outer-spin-button,#foodSheet input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 </style></head><body>
 <div id="splash"><img src="icon-512.png" alt="JIM"><p>STAY LOCKED IN</p></div>
 <section id="setup"><img class="logo" src="icon-192.png" alt="" width="64" height="64"><h1>Connect JIM</h1>
+<p id="backendLead">Where does this phone read from?</p>
+<div class="seg" id="backendSeg" role="group" aria-label="Where this phone reads from">
+<button type="button" id="pickSheet" aria-pressed="true">Google Sheet</button>
+<button type="button" id="pickSupabase" aria-pressed="false">Supabase</button>
+</div>
+<div id="sheetConnect">
 <p>JIM reads from <b>your own</b> tracker sheet. Each person (and each phone) connects with their own Apps Script <b>/exec</b> link and their own secret token.</p>
 <ul class="steps"><li>Use the link and token from <b>your</b> copy of the sheet, the one you set with <code>setupToken</code>.</li>
 <li>Don’t use someone else’s link or token. You’d see and log into their data, not yours.</li>
 <li>Both are saved only on this phone. Nothing is sent anywhere except your own sheet.</li></ul>
-<p id="sCur" class="cur"></p>
 <label for="sUrl">Your web app link (/exec)</label><input id="sUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">
 <label for="sKey">Your token</label><input id="sKey" type="text" placeholder="the secret phrase from your setupToken" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">
+</div>
+<div id="supaConnect" hidden>
+<p>This phone will use your Supabase project. Your Google Sheet link and token stay on this phone. Tap <b>Google Sheet</b> above to switch back. The project URL and publishable key are saved only on this phone.</p>
+<label for="sSupaUrl">Project URL</label><input id="sSupaUrl" type="url" placeholder="https://YOUR_PROJECT.supabase.co" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">
+<label for="sSupaKey">Publishable or anon key</label><input id="sSupaKey" type="text" placeholder="sb_publishable_… or the anon key" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">
+<label for="sEmail">Email</label><input id="sEmail" type="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
+<label for="sPass">Password</label><input id="sPass" type="password" autocomplete="current-password">
+</div>
+<p id="sCur" class="cur"></p>
 <button type="button" class="btn" id="sGo">Connect</button><p id="sErr" style="color:#ff8a8a"></p>
 <button type="button" class="ghost link" id="sCancel" style="display:none">Cancel, keep current connection</button>
 <p class="fine">Just looking? <a href="demo.html">Preview with sample data</a>.</p></section>
@@ -66,13 +162,16 @@ svg text{fill:var(--mute);font-size:10px}
 <button type="button" class="ghost link" id="demoExit">Leave demo</button></section>
 <main id="app" style="display:none">
 <header><h1 id="dlabel">Today<small id="dsub"></small></h1><div class="nav"><button type="button" id="prev">‹</button><button type="button" id="next">›</button><button type="button" id="ref" aria-label="Refresh">↻</button></div></header>
+<div id="refreshing" hidden role="status"><span class="spinner" aria-hidden="true"></span>Updating…</div>
 <div class="views" id="views"><button type="button" id="tabDash" class="on" aria-pressed="true">Nutrition</button><button type="button" id="tabSplit" aria-pressed="false">My Split</button></div>
 <div id="status"></div>
 <div id="dash">
 <div class="card"><h2>Calories</h2><div class="hero"><svg id="calRing" width="132" height="132"></svg><div><div class="big" id="left">–</div><div class="sub">remaining</div></div></div>
-<div class="eq"><div><b id="goal">–</b>Goal</div><div><b id="eaten">–</b>Food</div><div><b id="pct">–</b>of goal</div></div></div>
+<div class="eq"><div><b id="goal">–</b>Goal</div><div><b id="eaten">–</b>Food</div><div><b id="pct">–</b>of goal</div></div>
+<div id="goalEdit"></div></div>
 <div class="card"><h2>Macros</h2><div class="macros" id="macros"></div></div>
 <div class="card"><h2>Meals</h2><div id="meals"></div></div>
+<div id="library"></div>
 <div class="card"><h2>This week</h2><div class="week" id="week"></div><div class="stats" id="wstats"></div></div>
 <div class="card"><h2>Weight</h2><div id="wt"></div></div>
 <div class="card"><h2>Quick add</h2><div class="qa"><input id="qW" type="number" inputmode="decimal" placeholder="Weight (lb)"><button type="button" data-f="weight">Log</button></div>
@@ -86,10 +185,33 @@ svg text{fill:var(--mute);font-size:10px}
 <p class="sub" id="splitWhen"></p>
 <h2 class="focus" id="splitFocus">Today</h2>
 <p class="sub" id="splitMeta"></p>
+<div id="splitTools"></div>
 </div>
 <div id="splitBody"></div>
 </section>
 <p style="text-align:center"><button type="button" class="ghost" style="width:auto;padding:0 14px;border-radius:12px;font-size:12px" id="reset">Change connection</button></p>
+<p class="fine" id="build"></p>
 </main>
+<div id="editor" hidden>
+<button type="button" id="editorScrim" aria-label="Close editor"></button>
+<div id="editorSheet" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
+<h2 id="editorTitle">Edit</h2>
+<div id="editorFields"></div>
+<p id="editorErr" class="bad"></p>
+<div class="editor-actions">
+<button type="button" id="editorCancel">Cancel</button>
+<button type="button" id="editorSave">Save</button>
+</div>
+<button type="button" id="editorDelete" hidden>Delete</button>
+</div></div>
+<div id="foodFlow" hidden>
+<button type="button" id="foodScrim" aria-label="Close add food"></button>
+<div id="foodSheet" role="dialog" aria-modal="true" aria-labelledby="foodTitle">
+<h2 id="foodTitle">Add food</h2>
+<div id="foodBody"></div>
+</div></div>
+<script>window.JIM_DATA_READY=new Promise(function(resolve){window.JIM_DATA_RESOLVE=resolve});</script>
+<script type="module" src="src/data/foodSearch.js"></script>
+<script type="module" src="src/data/install.js"></script>
 <script src="native.js"></script>
 <script src="app.js"></script></body></html>

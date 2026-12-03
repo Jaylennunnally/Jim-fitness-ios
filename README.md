@@ -1,19 +1,19 @@
 # JIM Fitness – iPhone app (Capacitor)
 
-This wraps the JIM PWA in a real iOS app. Capacitor’s `webDir` is `www/`. That folder is a copy of the static shell from [Jim-fitness-pwa](https://github.com/Jaylennunnally/Jim-fitness-pwa) (`index.html`, `app.js`, icons, and the demo), plus `native.js` for the iOS shell. It talks to your Apps Script JSON API (Code.v2), so it needs that pasted and deployed with **Who has access: Anyone**, plus your token (see the PWA README).
+This wraps the JIM PWA in a real iOS app. Capacitor’s `webDir` is `www/`. That folder is a copy of the static shell from [Jim-fitness-pwa](https://github.com/Jaylennunnally/Jim-fitness-pwa) (`index.html`, `app.js`, `src/data/`, icons, and the demo), plus `native.js` for the iOS shell. Google Sheet stays the default. The Connect screen can switch that phone to Supabase. The sheet path still uses your Apps Script JSON API (Code.v2), deployed with **Who has access: Anyone**, plus your token (see the PWA README). Nothing in this repo is a key, token, or password.
 
-Build 3 is Capacitor **6.2.2** (do not jump to Capacitor 7/8). Bundle id `com.jaylennunnally.jim`. Marketing version **1.0**, build number **3**. The app and every Pod target use iOS **17.0**.
+Build 5 is Capacitor **6.2.2** (do not jump to Capacitor 7/8). Bundle id `com.jaylennunnally.jim`. Marketing version **1.0**, build number **5**. The app and every Pod target use iOS **17.0**.
 
 ## Refresh the bundled web app
 
-`www/` does not track the PWA git history. When My Split (or anything else) changes on PWA `main`, pull it in from this repo:
+`www/` does not track the PWA git history. When My Split, the Connect screen, or `src/data/` changes on PWA `main`, pull it in from this repo:
 
 ```bash
 npm run sync-web     # clones Jim-fitness-pwa main into www/ and re-applies the iOS hooks
 npx cap sync ios     # copies www/ into the Xcode app
 ```
 
-`PWA_REF` overrides the branch or tag. The script writes `www/PWA_SOURCE.json` with the exact commit it copied. It refuses to finish if it cannot re-apply the shell hooks or if My Split is missing.
+`PWA_REF` overrides the branch or tag. The script writes `www/PWA_SOURCE.json` with the exact commit it copied. It copies the root shell and every local file `index.html`, `app.js`, or the service worker reaches, including `src/data/` (`install.js`, `jim-data.js`, `foodSearch.js`, and the modules they import). It does not copy Apps Script, Supabase functions, or env files. It refuses to finish if it cannot re-apply the shell hooks, if My Split is missing, or if the Google Sheet is no longer the default.
 
 What the script keeps on top of the PWA, and what to upstream later (do not push this repo’s copy back):
 
@@ -22,9 +22,9 @@ What the script keeps on top of the PWA, and what to upstream later (do not push
   - when an exercise is checked on: `if(next&&window.jimNative)window.jimNative.onExerciseChecked();`
   - after a nutrition reload: `if(window.jimNative)window.jimNative.onFoodData(prevFood,d.food,d.today);`
 - `index.html` loads `native.js` before `app.js`.
-- `sw.js` cache name becomes `jim-shell-v-ios-<commit>` (so the PWA’s demo page still accepts the shell) and the precache list includes `native.js`.
+- `sw.js` cache name becomes `jim-shell-v-ios-<commit>` (so the PWA’s demo page still accepts the shell). The precache list keeps the PWA’s shell files, adds `native.js`, and adds any copied local file the page or its modules load (including `src/data/jim-data.js`).
 
-Upstream those two `window.jimNative` lines to Jim-fitness-pwa if you want the next sync to be a plain copy. They do nothing when `native.js` is absent. Meals are still logged by texting JIM, not by a form in the PWA, so the haptic for a new meal fires when a refresh shows more food rows for today than the previous payload.
+The PWA already calls `window.jimNative` through `callNative` for those two moments. `scripts/sync-web.mjs` still inserts the calls if a later sync is missing them. They do nothing when `native.js` is absent. The haptic for a new meal fires when a refresh shows more food rows for today than the previous payload.
 
 ## One-time Mac setup (free)
 
@@ -51,12 +51,13 @@ In Xcode:
 4. On the iPhone: Settings → Privacy & Security → **Developer Mode** → On (restarts the phone). Then Settings → General → **VPN & Device Management** → your Apple ID → **Trust**.
 5. Open JIM, paste your `/exec` link and token on the setup screen once.
 
-## Archive and upload (build 3)
+## Archive and upload (build 5)
 
-On the Mac, from a clean tree (stash local edits first if `git pull` would overwrite them):
+On the Mac, after this branch is merged, from a clean tree (stash local edits first if `git pull` would overwrite them):
 
 ```bash
-git stash push -u -m "wip before build 3"   # only if you have local changes
+git stash push -u -m "wip before build 5"   # only if you have local changes
+git checkout main
 git pull
 npm install
 npx cap sync ios
@@ -65,11 +66,13 @@ npx cap open ios
 
 In Xcode, open **App.xcworkspace** (not the `.xcodeproj`). Confirm:
 
-- Target **App** → **Signing & Capabilities** → Team is your Apple Developer team, Automatically manage signing is on.
-- Target **App** → **General** → Version **1.0**, Build **3**.
+- Target **App** → **Signing & Capabilities** → Team is your Apple Developer team, Automatically manage signing is on. This repo does not set `DEVELOPMENT_TEAM`.
+- Target **App** → **General** → Version **1.0**, Build **5**.
 - Deployment target **iOS 17.0**. Product → Clean Build Folder, then **Product → Archive**.
 - In the Organizer: **Distribute App → App Store Connect → Upload**.
 - Export compliance is answered in `Info.plist` (`ITSAppUsesNonExemptEncryption` = NO). If App Store Connect still asks, choose **None of the algorithms**.
+
+Build 4 on the phone still uses the Google Sheet. Build 5 bundles the Connect screen. Google Sheet stays selected until someone taps **Supabase** and enters the project URL, publishable or anon key, email, and password on that phone. Those values are typed on the device. They are not in this repo.
 
 ## The catch with a free Apple ID
 

@@ -5,20 +5,23 @@
  * Source: https://github.com/Jaylennunnally/Jim-fitness-pwa
  * Branch: main, or PWA_REF. Repo URL override: PWA_REPO.
  *
- * Copies the static app only (not apps-script, README, or CI).
+ * Copies the static app only (not apps-script, supabase functions, README, or CI).
+ * The root shell list is required. index.html, app.js, sw.js, and the modules
+ * they import (including src/data/) are copied too.
  * Re-applies the iOS shell hooks in app.js / sw.js and keeps www/native.js.
+ * Google Sheet stays the default: this script does not set a backend flag.
  */
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const www = join(root, 'www');
 const ref = process.env.PWA_REF || 'main';
 const repo = process.env.PWA_REPO || 'https://github.com/Jaylennunnally/Jim-fitness-pwa.git';
-const files = [
+const rootFiles = [
   'index.html',
   'app.js',
   'sw.js',
@@ -29,22 +32,30 @@ const files = [
   'icon-512.png',
   'apple-touch-icon.png',
 ];
+const assetExt = new Set(['js', 'mjs', 'css', 'html', 'json', 'png', 'svg', 'webp', 'ico', 'woff', 'woff2']);
 
 const dir = mkdtempSync(join(tmpdir(), 'jim-pwa-'));
 try {
   execFileSync('git', ['clone', '--depth', '1', '--branch', ref, repo, dir], { stdio: 'inherit' });
   const sha = execFileSync('git', ['-C', dir, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-  for (const file of files) {
-    const src = join(dir, file);
-    if (!existsSync(src)) {
+  for (const file of rootFiles) {
+    if (!existsSync(join(dir, file))) {
       console.error(`PWA checkout is missing ${file}. Refusing to leave www/ half-updated.`);
       process.exit(1);
     }
-    cpSync(src, join(www, file));
+  }
+  const files = discoverAssets(dir, rootFiles);
+  rmSync(join(www, 'src'), { recursive: true, force: true });
+  for (const file of files) {
+    const dest = join(www, file);
+    mkdirSync(dirname(dest), { recursive: true });
+    cpSync(join(dir, file), dest);
   }
   writeFileSync(join(www, 'app.js'), patchApp(readFileSync(join(www, 'app.js'), 'utf8')));
-  writeFileSync(join(www, 'sw.js'), patchServiceWorker(readFileSync(join(www, 'sw.js'), 'utf8'), sha));
+  const shellFiles = [...files.filter((file) => file !== 'sw.js').sort(), 'native.js'];
+  writeFileSync(join(www, 'sw.js'), patchServiceWorker(readFileSync(join(www, 'sw.js'), 'utf8'), sha, shellFiles));
   writeFileSync(join(www, 'index.html'), injectNativeScript(readFileSync(join(www, 'index.html'), 'utf8')));
+  assertBundledApp(www);
   writeFileSync(join(www, 'PWA_SOURCE.json'), JSON.stringify({
     repo: 'https://github.com/Jaylennunnally/Jim-fitness-pwa',
     ref,
@@ -55,17 +66,185 @@ try {
       'app.js calls window.jimNative.onExerciseChecked when an exercise is checked on',
       'app.js calls window.jimNative.onFoodData after a nutrition reload',
       'index.html loads native.js before app.js',
-      'sw.js cache name is jim-shell-v-ios-<sha> and includes native.js',
+      'sw.js cache name is jim-shell-v-ios-<sha> and includes native.js plus every copied shell file except sw.js',
+      'Google Sheet stays the default until the Connect screen chooses Supabase',
     ],
   }, null, 2) + '\n');
-  const index = readFileSync(join(www, 'index.html'), 'utf8');
+  console.log(`Synced PWA ${sha} (${ref}) into www/ (${files.length} files)`);
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}
+
+function discoverAssets(checkout, seeds) {
+  const found = new Set();
+  const queue = [...seeds];
+  while (queue.length) {
+    const rel = queue.shift();
+    if (found.has(rel)) continue;
+    const abs = join(checkout, rel);
+    if (!existsSync(abs) || !statSync(abs).isFile()) {
+      console.error(`PWA checkout is missing ${rel}. Refusing to leave www/ half-updated.`);
+      process.exit(1);
+    }
+    found.add(rel);
+    let text;
+    try {
+      text = readFileSync(abs, 'utf8');
+    } catch {
+      continue;
+    }
+    for (const spec of referencesIn(rel, text)) {
+      const next = resolveRef(rel, spec);
+      if (!next || found.has(next) || queue.includes(next)) continue;
+      if (!existsSync(join(checkout, next))) {
+        if (spec.startsWith('.')) {
+          console.error(`PWA file ${rel} imports ${spec}, which is not in the checkout (${next}).`);
+          process.exit(1);
+        }
+        continue;
+      }
+      queue.push(next);
+    }
+  }
+  return [...found].sort();
+}
+
+function referencesIn(rel, text) {
+  const refs = [];
+  if (rel.endsWith('.html') || rel.endsWith('.css')) {
+    for (const match of text.matchAll(/\b(?:src|href)\s*=\s*["']([^"']+)["']/gi)) refs.push(match[1]);
+    for (const match of text.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) refs.push(match[1]);
+  }
+  if (rel.endsWith('.json')) {
+    try {
+      const json = JSON.parse(text);
+      for (const icon of json.icons || []) {
+        if (icon && icon.src) refs.push(icon.src);
+      }
+    } catch {
+      /* A non-manifest JSON file has no asset list. */
+    }
+  }
+  if (rel.endsWith('.js') || rel.endsWith('.mjs')) {
+    const code = stripJsComments(text);
+    const shell = code.match(/SHELL\s*=\s*\[([^\]]*)\]/);
+    if (shell) {
+      for (const match of shell[1].matchAll(/["']([^"']+)["']/g)) refs.push(match[1]);
+    }
+    for (const match of code.matchAll(/\bfrom\s*["']([^"']+)["']/g)) refs.push(match[1]);
+    for (const match of code.matchAll(/["'](\.\.?\/[^"']+)["']/g)) refs.push(match[1]);
+    if (!text.startsWith('/* Generated')) {
+      for (const match of code.matchAll(/["']([^"']+\.(?:js|mjs|css|html|json|png|svg|webp|ico|woff2?))["']/g)) {
+        refs.push(match[1]);
+      }
+    }
+  }
+  return refs;
+}
+
+function resolveRef(fromRel, spec) {
+  if (!spec) return null;
+  let raw = String(spec).trim();
+  if (!raw || raw === '.' || raw === './' || raw.startsWith('#') || raw.startsWith('@')) return null;
+  if (raw.startsWith('data:') || raw.startsWith('blob:') || raw.startsWith('mailto:') || raw.startsWith('tel:') || raw.startsWith('javascript:')) return null;
+  if (raw.startsWith('//') || /^[a-z][a-z0-9+.-]*:/i.test(raw)) return null;
+  raw = raw.split('#')[0].split('?')[0];
+  if (!raw || (!raw.startsWith('.') && !raw.startsWith('/') && !raw.startsWith('src/') && !/^[\w.-]+\.[a-z0-9]+$/i.test(raw))) return null;
+  const rooted = raw.startsWith('/') || raw.startsWith('src/') || /^[\w.-]+\.[a-z0-9]+$/i.test(raw);
+  const base = rooted ? raw.replace(/^\//, '') : join(dirname(fromRel), raw);
+  const rel = normalize(base).split('\\').join('/').replace(/^\.\//, '');
+  if (!rel || rel === '.' || rel.split('/').includes('..')) return null;
+  const baseName = rel.split('/').pop();
+  if (baseName === '.env' || baseName.startsWith('.env')) {
+    console.error(`Refusing to copy ${rel}.`);
+    process.exit(1);
+  }
+  const ext = baseName.includes('.') ? baseName.split('.').pop().toLowerCase() : '';
+  if (!assetExt.has(ext)) return null;
+  if (rel.startsWith('apps-script/') || rel.startsWith('supabase/') || rel.startsWith('test/') || rel.startsWith('docs/') || rel.startsWith('scripts/') || rel.startsWith('.github/') || rel.startsWith('node_modules/')) {
+    return null;
+  }
+  return rel;
+}
+
+function stripJsComments(source) {
+  let out = '';
+  let i = 0;
+  while (i < source.length) {
+    const c = source[i];
+    const next = source[i + 1];
+    if (c === '/' && next === '/') {
+      i += 2;
+      while (i < source.length && source[i] !== '\n') i += 1;
+      continue;
+    }
+    if (c === '/' && next === '*') {
+      i += 2;
+      while (i < source.length && !(source[i] === '*' && source[i + 1] === '/')) i += 1;
+      i += 2;
+      continue;
+    }
+    if (c === "'" || c === '"' || c === '`') {
+      const quote = c;
+      out += c;
+      i += 1;
+      while (i < source.length) {
+        if (source[i] === '\\') {
+          out += source[i] + (source[i + 1] || '');
+          i += 2;
+          continue;
+        }
+        out += source[i];
+        if (source[i] === quote) {
+          i += 1;
+          break;
+        }
+        i += 1;
+      }
+      continue;
+    }
+    out += c;
+    i += 1;
+  }
+  return out;
+}
+
+function assertBundledApp(webRoot) {
+  const index = readFileSync(join(webRoot, 'index.html'), 'utf8');
   if (!index.includes('My Split')) {
     console.error('Synced index.html has no My Split tab. The PWA ref does not look like current main.');
     process.exit(1);
   }
-  console.log(`Synced PWA ${sha} (${ref}) into www/`);
-} finally {
-  rmSync(dir, { recursive: true, force: true });
+  if (!index.includes('<script src="native.js"></script>') || index.indexOf('native.js') > index.indexOf('src="app.js"')) {
+    console.error('index.html does not load native.js before app.js.');
+    process.exit(1);
+  }
+  const app = readFileSync(join(webRoot, 'app.js'), 'utf8');
+  const backend = readFileSync(join(webRoot, 'src/data/backend.js'), 'utf8');
+  if (!app.includes("return 'sheet'") || !backend.includes("return 'sheet'")) {
+    console.error('The synced PWA no longer defaults to the Google Sheet. Refusing to bundle it.');
+    process.exit(1);
+  }
+  for (const file of ['src/data/install.js', 'src/data/backend.js', 'src/data/foodSearch.js', 'src/data/jim-data.js']) {
+    if (!existsSync(join(webRoot, file))) {
+      console.error(`Synced www/ is missing ${file}.`);
+      process.exit(1);
+    }
+  }
+  const sw = readFileSync(join(webRoot, 'sw.js'), 'utf8');
+  const shell = shellEntries(sw);
+  for (const file of ['native.js', 'src/data/install.js', 'src/data/backend.js', 'src/data/foodSearch.js', 'src/data/jim-data.js']) {
+    if (!shell.includes(file)) {
+      console.error(`sw.js shell cache is missing ${file}.`);
+      process.exit(1);
+    }
+  }
+}
+
+function shellEntries(source) {
+  const match = source.match(/SHELL\s*=\s*\[([^\]]*)\]/);
+  if (!match) return [];
+  return [...match[1].matchAll(/["']([^"']+)["']/g)].map((item) => item[1]);
 }
 
 function patchApp(source) {
@@ -90,16 +269,26 @@ function patchApp(source) {
   return next;
 }
 
-function patchServiceWorker(source, sha) {
+function patchServiceWorker(source, sha, extraFiles) {
   // demo.html only treats versions named jim-shell-v* (and not the stale v1) as safe.
   const version = `jim-shell-v-ios-${sha.slice(0, 7)}`;
   if (!/const V='[^']+'/.test(source)) fail('sw.js cache version', "const V='…'");
   let next = source.replace(/const V='[^']+'/, `const V='${version}'`);
-  if (!next.includes('native.js')) {
-    if (!/SHELL=\[[^\]]*\]/.test(next)) fail('sw.js shell list', 'SHELL=[…]');
-    next = next.replace(/SHELL=\[([^\]]*)\]/, (match, inner) => `SHELL=[${inner},'native.js']`);
+  const have = new Set(shellEntries(next));
+  if (!have.size && !/SHELL=\[[^\]]*\]/.test(next)) fail('sw.js shell list', 'SHELL=[…]');
+  const add = [];
+  for (const file of extraFiles) {
+    if (!file || file === 'sw.js' || file === './' || have.has(file) || have.has(`./${file}`)) continue;
+    add.push(file);
+    have.add(file);
   }
-  return next;
+  if (!add.length) return next;
+  if (!/SHELL=\[[^\]]*\]/.test(next)) fail('sw.js shell list', 'SHELL=[…]');
+  return next.replace(/SHELL=\[([^\]]*)\]/, (match, inner) => {
+    const trimmed = inner.trim();
+    const sep = trimmed && !trimmed.endsWith(',') ? ',' : '';
+    return `SHELL=[${inner}${sep}${add.map((file) => `'${file}'`).join(',')}]`;
+  });
 }
 
 function injectNativeScript(html) {

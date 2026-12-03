@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-/** Static checks for the iOS build-3 shell. No Xcode required. */
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+/** Static checks for the iOS build-5 shell. No Xcode required. */
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -62,8 +62,9 @@ for (const pod of ['CapacitorHaptics', 'CapacitorLocalNotifications', 'Capacitor
 const project = read('ios/App/App.xcodeproj/project.pbxproj');
 check('no iOS 13 target', !project.includes('IPHONEOS_DEPLOYMENT_TARGET = 13.0'), 'project.pbxproj still has 13.0');
 check('iOS 17 target', project.split('IPHONEOS_DEPLOYMENT_TARGET = 17.0').length - 1 >= 4, 'expected project and App target Debug/Release at 17.0');
-check('build 3', project.split('CURRENT_PROJECT_VERSION = 3').length - 1 >= 2, 'CURRENT_PROJECT_VERSION is not 3');
+check('build 5', project.split('CURRENT_PROJECT_VERSION = 5').length - 1 >= 2, 'CURRENT_PROJECT_VERSION is not 5');
 check('marketing 1.0', project.includes('MARKETING_VERSION = 1.0'), 'MARKETING_VERSION changed');
+check('no development team', !project.includes('DEVELOPMENT_TEAM'), 'DEVELOPMENT_TEAM must stay unset');
 check('bundle id', project.includes('PRODUCT_BUNDLE_IDENTIFIER = com.jaylennunnally.jim'), 'bundle id changed');
 check('native refresh', read('ios/App/App/SceneDelegate.swift').includes('UIRefreshControl'), 'SceneDelegate has no refresh control');
 
@@ -85,8 +86,62 @@ for (const name of ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-27
 const source = JSON.parse(read('www/PWA_SOURCE.json'));
 check('pwa sha', /^[0-9a-f]{40}$/.test(source.sha), source.sha || 'missing');
 
+check('sheet default', app.includes("return 'sheet'") && read('www/src/data/backend.js').includes("return 'sheet'"), 'Google Sheet is no longer the default');
+check('sheet button', index.includes('id="pickSheet"') && index.includes('>Google Sheet</button>') && index.includes('id="pickSupabase"'), 'Connect screen is missing the backend choice');
+for (const file of ['src/data/install.js', 'src/data/backend.js', 'src/data/foodSearch.js', 'src/data/jim-data.js']) {
+  check(file, existsSync(join(root, 'www', file)), 'missing from www/');
+}
+const shellMatch = sw.match(/SHELL\s*=\s*\[([^\]]*)\]/);
+const shell = shellMatch ? [...shellMatch[1].matchAll(/["']([^"']+)["']/g)].map((item) => item[1]) : [];
+check('shell list', shell.length > 0, 'sw.js has no SHELL list');
+for (const file of shell) {
+  if (file === './') continue;
+  check(`shell file ${file}`, existsSync(join(root, 'www', file)), 'listed in sw.js but missing from www/');
+}
+for (const file of ['native.js', 'src/data/install.js', 'src/data/backend.js', 'src/data/foodSearch.js', 'src/data/jim-data.js']) {
+  check(`shell has ${file}`, shell.includes(file), 'missing from the service worker shell cache');
+}
+const seen = new Set();
+const missingRefs = [];
+function resolveRef(fromRel, spec) {
+  let raw = String(spec || '').trim();
+  if (!raw || raw === '.' || raw === './' || raw.startsWith('#') || raw.startsWith('//') || raw.startsWith('@')) return null;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(raw) || raw.startsWith('data:') || raw.startsWith('mailto:')) return null;
+  raw = raw.split('#')[0].split('?')[0];
+  if (!raw || (!raw.startsWith('.') && !raw.startsWith('/') && !raw.startsWith('src/') && !/^[\w.-]+\.[a-z0-9]+$/i.test(raw))) return null;
+  const rooted = raw.startsWith('/') || raw.startsWith('src/') || /^[\w.-]+\.[a-z0-9]+$/i.test(raw);
+  const base = rooted ? raw.replace(/^\//, '') : join(dirname(fromRel), raw);
+  const rel = normalize(base).split('\\').join('/').replace(/^\.\//, '');
+  if (!rel || rel.split('/').includes('..')) return null;
+  const ext = rel.split('/').pop().split('.').pop().toLowerCase();
+  if (!['js', 'mjs', 'css', 'html', 'json', 'png', 'svg', 'webp', 'ico', 'woff', 'woff2'].includes(ext)) return null;
+  return rel;
+}
+function walk(rel) {
+  if (!rel || seen.has(rel)) return;
+  seen.add(rel);
+  const abs = join(root, 'www', rel);
+  if (!existsSync(abs)) {
+    missingRefs.push(rel);
+    return;
+  }
+  const text = readFileSync(abs, 'utf8');
+  const specs = [];
+  if (rel.endsWith('.html')) {
+    for (const match of text.matchAll(/\b(?:src|href)\s*=\s*["']([^"']+)["']/gi)) specs.push(match[1]);
+  }
+  if (rel.endsWith('.js')) {
+    for (const match of text.matchAll(/\bfrom\s*["']([^"']+)["']/g)) specs.push(match[1]);
+    for (const match of text.matchAll(/["'](\.\.?\/[^"']+)["']/g)) specs.push(match[1]);
+  }
+  for (const spec of specs) walk(resolveRef(rel, spec));
+}
+walk('index.html');
+check('bundled references', missingRefs.length === 0, `unresolved: ${missingRefs.join(', ')}`);
+check('install module', seen.has('src/data/install.js') && seen.has('src/data/jim-data.js') && seen.has('src/data/foodSearch.js'), 'index.html does not reach the data modules');
+
 if (failures.length) {
   console.error(failures.map((line) => `FAIL ${line}`).join('\n'));
   process.exit(1);
 }
-console.log(`Build 3 checks passed. PWA ${source.sha.slice(0, 7)} bundled in www/.`);
+console.log(`Build 5 checks passed. PWA ${source.sha.slice(0, 7)} bundled in www/.`);
