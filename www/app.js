@@ -16,7 +16,7 @@ let plan=LS.getItem('jim_split_plan')==='break'?'break':'semester';
 let splitDay=WEEK[(new Date().getDay()+6)%7];
 (function persistBackendFlag(){if(DEMO)return;try{const q=new URLSearchParams(location.search).get('backend');if(q==='supabase'||q==='sheet')LS.setItem('jim_data_backend',q)}catch(e){}})();
 function jimBackend(){if(DEMO)return 'sheet';try{const stored=LS.getItem('jim_data_backend');if(stored==='supabase'||stored==='sheet')return stored}catch(e){}
-if(window.JIM_DATA_BACKEND==='supabase'||window.JIM_DATA_BACKEND==='sheet')return window.JIM_DATA_BACKEND;return 'sheet'}
+if(window.JIM_DATA_BACKEND==='supabase'||window.JIM_DATA_BACKEND==='sheet')return window.JIM_DATA_BACKEND;return 'supabase'}
 let supaEpoch=0;
 function projectRef(){try{return new URL(LS.getItem('jim_supabase_url')||'').hostname.split('.')[0]||'project'}catch(e){return 'project'}}
 function supaCacheKey(){return 'jim_data:supabase:'+projectRef()+':'+(window.JIM_SUPABASE_USER||'')}

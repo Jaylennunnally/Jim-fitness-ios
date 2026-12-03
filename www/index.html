@@ -134,10 +134,10 @@ button.mealbtn{width:100%;text-align:left;background:transparent;border:0;color:
 <section id="setup"><img class="logo" src="icon-192.png" alt="" width="64" height="64"><h1>Connect JIM</h1>
 <p id="backendLead">Where does this phone read from?</p>
 <div class="seg" id="backendSeg" role="group" aria-label="Where this phone reads from">
-<button type="button" id="pickSheet" aria-pressed="true">Google Sheet</button>
-<button type="button" id="pickSupabase" aria-pressed="false">Supabase</button>
+<button type="button" id="pickSheet" aria-pressed="false">Google Sheet</button>
+<button type="button" id="pickSupabase" aria-pressed="true">Supabase</button>
 </div>
-<div id="sheetConnect">
+<div id="sheetConnect" hidden>
 <p>JIM reads from <b>your own</b> tracker sheet. Each person (and each phone) connects with their own Apps Script <b>/exec</b> link and their own secret token.</p>
 <ul class="steps"><li>Use the link and token from <b>your</b> copy of the sheet, the one you set with <code>setupToken</code>.</li>
 <li>Don’t use someone else’s link or token. You’d see and log into their data, not yours.</li>
@@ -145,7 +145,7 @@ button.mealbtn{width:100%;text-align:left;background:transparent;border:0;color:
 <label for="sUrl">Your web app link (/exec)</label><input id="sUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">
 <label for="sKey">Your token</label><input id="sKey" type="text" placeholder="the secret phrase from your setupToken" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">
 </div>
-<div id="supaConnect" hidden>
+<div id="supaConnect">
 <p>This phone will use your Supabase project. Your Google Sheet link and token stay on this phone. Tap <b>Google Sheet</b> above to switch back. The project URL and publishable key are saved only on this phone.</p>
 <label for="sSupaUrl">Project URL</label><input id="sSupaUrl" type="url" placeholder="https://YOUR_PROJECT.supabase.co" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">
 <label for="sSupaKey">Publishable or anon key</label><input id="sSupaKey" type="text" placeholder="sb_publishable_… or the anon key" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">
@@ -210,6 +210,7 @@ button.mealbtn{width:100%;text-align:left;background:transparent;border:0;color:
 <h2 id="foodTitle">Add food</h2>
 <div id="foodBody"></div>
 </div></div>
+<script>(function(){try{if(/[?&]demo=1\b/.test(location.search))return;var mark='jim_backend_default_supabase';if(localStorage.getItem(mark)==='1')return;localStorage.setItem('jim_data_backend','supabase');localStorage.setItem(mark,'1')}catch(e){}})();</script>
 <script>window.JIM_DATA_READY=new Promise(function(resolve){window.JIM_DATA_RESOLVE=resolve});</script>
 <script type="module" src="src/data/foodSearch.js"></script>
 <script type="module" src="src/data/install.js"></script>

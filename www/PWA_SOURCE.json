@@ -2,7 +2,7 @@
   "repo": "https://github.com/Jaylennunnally/Jim-fitness-pwa",
   "ref": "main",
   "sha": "261b58656dd5b56126c857a547df1da06f822c95",
-  "syncedAt": "2026-12-03T22:03:49.079Z",
+  "syncedAt": "2026-12-03T22:07:28.608Z",
   "files": [
     "app.js",
     "apple-touch-icon.png",
@@ -28,6 +28,6 @@
     "app.js calls window.jimNative.onFoodData after a nutrition reload",
     "index.html loads native.js before app.js",
     "sw.js cache name and app.js SHELL_V are both jim-shell-v-ios-<sha>, shellToken matches that name, and the precache includes native.js plus every copied shell file except sw.js",
-    "Google Sheet stays the default until the Connect screen chooses Supabase"
+    "Supabase is the default. jim_backend_default_supabase migrates a saved Google Sheet choice once and does not delete jim_url, jim_key, or jim_data. Choosing Google Sheet after that stays on the sheet."
   ]
 }

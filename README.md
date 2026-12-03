@@ -1,6 +1,6 @@
 # JIM Fitness – iPhone app (Capacitor)
 
-This wraps the JIM PWA in a real iOS app. Capacitor’s `webDir` is `www/`. That folder is a copy of the static shell from [Jim-fitness-pwa](https://github.com/Jaylennunnally/Jim-fitness-pwa) (`index.html`, `app.js`, `src/data/`, icons, and the demo), plus `native.js` for the iOS shell. Google Sheet stays the default. The Connect screen can switch that phone to Supabase. The sheet path still uses your Apps Script JSON API (Code.v2), deployed with **Who has access: Anyone**, plus your token (see the PWA README). Nothing in this repo is a key, token, or password.
+This wraps the JIM PWA in a real iOS app. Capacitor’s `webDir` is `www/`. That folder is a copy of the static shell from [Jim-fitness-pwa](https://github.com/Jaylennunnally/Jim-fitness-pwa) (`index.html`, `app.js`, `src/data/`, icons, and the demo), plus `native.js` for the iOS shell. On the phone, Supabase is the default. The first launch of this build sets that choice once, including a phone that was on the Google Sheet, and it does not delete the saved sheet link, token, or cached sheet data. Connect can switch back to the sheet, and that later choice stays. The sheet path still uses your Apps Script JSON API (Code.v2), deployed with **Who has access: Anyone**, plus your token (see the PWA README). Nothing in this repo is a key, token, or password.
 
 Build 5 is Capacitor **6.2.2** (do not jump to Capacitor 7/8). Bundle id `com.jaylennunnally.jim`. Marketing version **1.0**, build number **5**. The app and every Pod target use iOS **17.0**.
 
@@ -72,7 +72,7 @@ In Xcode, open **App.xcworkspace** (not the `.xcodeproj`). Confirm:
 - In the Organizer: **Distribute App → App Store Connect → Upload**.
 - Export compliance is answered in `Info.plist` (`ITSAppUsesNonExemptEncryption` = NO). If App Store Connect still asks, choose **None of the algorithms**.
 
-Build 4 on the phone still uses the Google Sheet. Build 5 bundles the Connect screen. Google Sheet stays selected until someone taps **Supabase** and enters the project URL, publishable or anon key, email, and password on that phone. Those values are typed on the device. They are not in this repo.
+Build 4 on the phone uses the Google Sheet. Build 5 opens on Supabase. The saved sheet link and token are still on the phone. Enter the Supabase project URL, publishable or anon key, email, and password on that phone, or tap **Google Sheet** to use the saved sheet again. Those Supabase values are typed on the device. They are not in this repo. Copying the sheet into Supabase is a separate step, `scripts/migrate-from-sheet.mjs` in Jim-fitness-pwa, and this build does not run it.
 
 ## The catch with a free Apple ID
 

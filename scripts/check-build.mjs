@@ -99,8 +99,16 @@ for (const name of ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-27
 const source = JSON.parse(read('www/PWA_SOURCE.json'));
 check('pwa sha', /^[0-9a-f]{40}$/.test(source.sha), source.sha || 'missing');
 
-check('sheet default', app.includes("return 'sheet'") && read('www/src/data/backend.js').includes("return 'sheet'"), 'Google Sheet is no longer the default');
-check('sheet button', index.includes('id="pickSheet"') && index.includes('>Google Sheet</button>') && index.includes('id="pickSupabase"'), 'Connect screen is missing the backend choice');
+const backendJs = read('www/src/data/backend.js');
+check('supabase default', /if \(fromEnv === 'sheet'\) return 'sheet';\s*return 'supabase';/.test(backendJs), 'backend.js does not fall back to Supabase');
+check('explicit sheet sticks', backendJs.includes("if (fromPhone === 'supabase' || fromPhone === 'sheet') return fromPhone;"), 'a saved sheet choice is ignored');
+check('app supabase fallback', app.includes("return window.JIM_DATA_BACKEND;return 'supabase'}"), 'app.js still falls back to the sheet');
+check('demo stays sheet', app.includes("if(DEMO)return 'sheet'"), 'demo mode no longer stays on sample data');
+check('sheet button', index.includes('id="pickSheet"') && index.includes('>Google Sheet</button>') && index.includes('id="pickSupabase" aria-pressed="true"'), 'Connect screen is missing the Supabase default');
+check('one-time migration', index.includes("localStorage.setItem('jim_data_backend','supabase')") && index.includes('jim_backend_default_supabase') && index.includes("localStorage.getItem(mark)==='1'"), 'Build 4 phones are not moved to Supabase');
+const migrationAt = index.indexOf('jim_backend_default_supabase');
+const migrationScript = migrationAt < 0 ? '' : index.slice(Math.max(0, migrationAt - 180), migrationAt + 280);
+check('migration keeps sheet data', !migrationScript.includes('removeItem') && !migrationScript.includes('jim_url') && !migrationScript.includes('jim_key') && !migrationScript.includes('jim_data\''), 'the migration touches sheet credentials or cached data');
 for (const file of ['src/data/install.js', 'src/data/backend.js', 'src/data/foodSearch.js', 'src/data/jim-data.js']) {
   check(file, existsSync(join(root, 'www', file)), 'missing from www/');
 }

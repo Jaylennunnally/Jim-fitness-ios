@@ -9,7 +9,9 @@
  * The root shell list is required. index.html, app.js, sw.js, and the modules
  * they import (including src/data/) are copied too.
  * Re-applies the iOS shell hooks in app.js / sw.js and keeps www/native.js.
- * Google Sheet stays the default: this script does not set a backend flag.
+ * The bundled phone defaults to Supabase. A one-time migration moves a saved
+ * Google Sheet choice onto Supabase without deleting the sheet link, token,
+ * or cached data. Choosing Google Sheet after that stays on the sheet.
  */
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -55,6 +57,8 @@ try {
   const shellFiles = [...files.filter((file) => file !== 'sw.js').sort(), 'native.js'];
   writeFileSync(join(www, 'sw.js'), patchServiceWorker(readFileSync(join(www, 'sw.js'), 'utf8'), sha, shellFiles));
   writeFileSync(join(www, 'index.html'), injectNativeScript(readFileSync(join(www, 'index.html'), 'utf8')));
+  writeFileSync(join(www, 'src/data/backend.js'), patchBackend(readFileSync(join(www, 'src/data/backend.js'), 'utf8')));
+  writeFileSync(join(www, 'index.html'), patchSupabaseDefault(readFileSync(join(www, 'index.html'), 'utf8')));
   assertBundledApp(www);
   writeFileSync(join(www, 'PWA_SOURCE.json'), JSON.stringify({
     repo: 'https://github.com/Jaylennunnally/Jim-fitness-pwa',
@@ -67,7 +71,7 @@ try {
       'app.js calls window.jimNative.onFoodData after a nutrition reload',
       'index.html loads native.js before app.js',
       'sw.js cache name and app.js SHELL_V are both jim-shell-v-ios-<sha>, shellToken matches that name, and the precache includes native.js plus every copied shell file except sw.js',
-      'Google Sheet stays the default until the Connect screen chooses Supabase',
+      'Supabase is the default. jim_backend_default_supabase migrates a saved Google Sheet choice once and does not delete jim_url, jim_key, or jim_data. Choosing Google Sheet after that stays on the sheet.',
     ],
   }, null, 2) + '\n');
   console.log(`Synced PWA ${sha} (${ref}) into www/ (${files.length} files)`);
@@ -221,8 +225,16 @@ function assertBundledApp(webRoot) {
   }
   const app = readFileSync(join(webRoot, 'app.js'), 'utf8');
   const backend = readFileSync(join(webRoot, 'src/data/backend.js'), 'utf8');
-  if (!app.includes("return 'sheet'") || !backend.includes("return 'sheet'")) {
-    console.error('The synced PWA no longer defaults to the Google Sheet. Refusing to bundle it.');
+  if (!app.includes("return window.JIM_DATA_BACKEND;return 'supabase'}") || !/return 'supabase';\s*\}\s*$/.test(backend.trim())) {
+    console.error('The bundled app does not default to Supabase.');
+    process.exit(1);
+  }
+  if (!app.includes("if(DEMO)return 'sheet'") || !backend.includes("if (fromPhone === 'supabase' || fromPhone === 'sheet') return fromPhone;")) {
+    console.error('An explicit Google Sheet choice would no longer stick.');
+    process.exit(1);
+  }
+  if (!index.includes("localStorage.setItem('jim_data_backend','supabase')") || !index.includes('jim_backend_default_supabase') || index.includes('removeItem')) {
+    console.error('The one-time Supabase migration is missing, or it deletes saved data.');
     process.exit(1);
   }
   for (const file of ['src/data/install.js', 'src/data/backend.js', 'src/data/foodSearch.js', 'src/data/jim-data.js']) {
@@ -277,6 +289,12 @@ function patchApp(source, sha) {
     if (hits !== 1) fail('app.js food hook', `${foodFrom} (found ${hits} times)`);
     next = next.replace(foodFrom, foodTo);
   }
+  const backendFrom = "return window.JIM_DATA_BACKEND;return 'sheet'}";
+  const backendTo = "return window.JIM_DATA_BACKEND;return 'supabase'}";
+  if (!next.includes(backendTo)) {
+    if (!next.includes(backendFrom)) fail('app.js backend default', backendFrom);
+    next = next.replace(backendFrom, backendTo);
+  }
   const version = iosShellVersion(sha);
   if (!/const SHELL_V='[^']+'/.test(next)) fail('app.js shell version', "const SHELL_V='…'");
   return next.replace(/const SHELL_V='[^']+'/, `const SHELL_V='${version}'`);
@@ -312,6 +330,37 @@ function patchServiceWorker(source, sha, extraFiles) {
   const tokenFn = "function shellToken(text){const m=/jim-shell-v-ios-[0-9a-f]{7}|jim-shell-v\\d+/.exec(text||'');return m?m[0]:''}";
   if (!/function shellToken\(text\)\{[^}]*\}/.test(next)) fail('sw.js shellToken', 'function shellToken(text){…}');
   return next.replace(/function shellToken\(text\)\{[^}]*\}/, tokenFn);
+}
+
+function patchBackend(source) {
+  const from = "if (fromEnv === 'supabase') return 'supabase';\n  return 'sheet';";
+  const to = "if (fromEnv === 'sheet') return 'sheet';\n  return 'supabase';";
+  if (source.includes(to)) return source;
+  if (!source.includes(from)) fail('src/data/backend.js default', from);
+  return source.replace(from, to).replace(
+    'Anything other than "supabase" is the sheet.',
+    'Supabase is the default. A saved sheet choice still selects the Google Sheet.',
+  );
+}
+
+function patchSupabaseDefault(html) {
+  let next = html;
+  const sheetButton = '<button type="button" id="pickSheet" aria-pressed="true">Google Sheet</button>';
+  const supabaseButton = '<button type="button" id="pickSupabase" aria-pressed="false">Supabase</button>';
+  if (next.includes(sheetButton) && next.includes(supabaseButton)) {
+    next = next
+      .replace(sheetButton, '<button type="button" id="pickSheet" aria-pressed="false">Google Sheet</button>')
+      .replace(supabaseButton, '<button type="button" id="pickSupabase" aria-pressed="true">Supabase</button>');
+  } else if (!next.includes('id="pickSupabase" aria-pressed="true"') || !next.includes('id="pickSheet" aria-pressed="false"')) {
+    fail('index.html backend buttons', `${sheetButton} / ${supabaseButton}`);
+  }
+  if (next.includes('<div id="sheetConnect">')) next = next.replace('<div id="sheetConnect">', '<div id="sheetConnect" hidden>');
+  if (next.includes('<div id="supaConnect" hidden>')) next = next.replace('<div id="supaConnect" hidden>', '<div id="supaConnect">');
+  if (next.includes('jim_backend_default_supabase')) return next;
+  const ready = '<script>window.JIM_DATA_READY=new Promise(function(resolve){window.JIM_DATA_RESOLVE=resolve});</script>';
+  const migration = '<script>(function(){try{if(/[?&]demo=1\\b/.test(location.search))return;var mark=\'jim_backend_default_supabase\';if(localStorage.getItem(mark)===\'1\')return;localStorage.setItem(\'jim_data_backend\',\'supabase\');localStorage.setItem(mark,\'1\')}catch(e){}})();</script>';
+  if (!next.includes(ready)) fail('index.html data ready script', ready);
+  return next.replace(ready, `${migration}\n${ready}`);
 }
 
 function injectNativeScript(html) {
