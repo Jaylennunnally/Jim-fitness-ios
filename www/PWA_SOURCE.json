@@ -1,23 +1,33 @@
 {
   "repo": "https://github.com/Jaylennunnally/Jim-fitness-pwa",
-  "ref": "main",
-  "sha": "6443d7b72f85f0394896fab2e81a4c9de2f60268",
-  "syncedAt": "2026-12-01T04:14:50.847Z",
+  "ref": "cursor/bottom-nav-626d",
+  "sha": "00bae4d6c01fd343b1b87a5610b3b7365b7789db",
+  "syncedAt": "2026-12-03T22:51:20.522Z",
   "files": [
-    "index.html",
     "app.js",
-    "sw.js",
-    "manifest.json",
+    "apple-touch-icon.png",
     "demo.html",
     "demo.js",
     "icon-192.png",
     "icon-512.png",
-    "apple-touch-icon.png"
+    "index.html",
+    "manifest.json",
+    "src/data/backend.js",
+    "src/data/browser-entry.js",
+    "src/data/foodSearch.js",
+    "src/data/install.js",
+    "src/data/jim-data.js",
+    "src/data/keys.js",
+    "src/data/mapSheet.js",
+    "src/data/repository.js",
+    "src/data/supabaseClient.js",
+    "sw.js"
   ],
   "shellHooks": [
     "app.js calls window.jimNative.onExerciseChecked when an exercise is checked on",
     "app.js calls window.jimNative.onFoodData after a nutrition reload",
     "index.html loads native.js before app.js",
-    "sw.js cache name is jim-shell-v-ios-<sha> and includes native.js"
+    "sw.js cache name and app.js SHELL_V are both jim-shell-v-ios-<sha>, shellToken matches that name, and the precache includes native.js plus every copied shell file except sw.js",
+    "Supabase is the default. jim_backend_default_supabase migrates a saved Google Sheet choice once and does not delete jim_url, jim_key, or jim_data. Choosing Google Sheet after that stays on the sheet."
   ]
 }

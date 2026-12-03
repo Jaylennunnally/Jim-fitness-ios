@@ -134,13 +134,17 @@ const split={
     break:{banner:'Sample break split. Four lift days and easier conditioning around them.',rows:brk}
   },
   extras:{
-    banner:'Sample extras. Abs on three lift days, a short pushup finisher twice a week.',
+    banner:'Sample extras. Abs on lift days, cardio on Tue Thu Sat, pushups twice a week.',
     blocks:[
       {title:'Abs circuit',kind:'checks',columns:['Mon','Wed','Thu'],sheet:'Abs & Extras',items:[
         {sheet:'Abs & Extras',row:10,name:'Hanging leg raise',meta:'Round 1 · 40s on · 20s off',note:'',checks:checks(['Mon','Wed','Thu'],{Mon:true})},
         {sheet:'Abs & Extras',row:11,name:'Cable crunch',meta:'Round 1 · 40s on · 20s off',note:'',checks:checks(['Mon','Wed','Thu'])},
         {sheet:'Abs & Extras',row:12,name:'Side plank',meta:'Round 2 · 30s each side',note:'',checks:checks(['Mon','Wed','Thu'])},
         {sheet:'Abs & Extras',row:13,name:'Plank',meta:'Finisher · 45 seconds',note:'Add five seconds when it feels easy',checks:checks(['Mon','Wed','Thu'])}
+      ]},
+      {title:'Cardio',kind:'checks',columns:['Tue','Thu','Sat'],sheet:'Abs & Extras',items:[
+        {sheet:'Abs & Extras',row:30,name:'Easy bike',meta:'20 min · easy pace',note:'Leave the gym feeling fresh',checks:checks(['Tue','Thu','Sat'])},
+        {sheet:'Abs & Extras',row:31,name:'Incline walk',meta:'8 min · cool down',note:'',checks:checks(['Tue','Thu','Sat'])}
       ]},
       {title:'Pushup finisher',kind:'checks',columns:['Tue','Fri'],sheet:'Abs & Extras',items:[
         {sheet:'Abs & Extras',row:20,name:'Half-rep pushup',meta:'20 reps · 1 min rest',note:'',checks:checks(['Tue','Fri'])},
