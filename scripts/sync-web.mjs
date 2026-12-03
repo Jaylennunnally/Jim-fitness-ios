@@ -215,8 +215,9 @@ function stripJsComments(source) {
 
 function assertBundledApp(webRoot) {
   const index = readFileSync(join(webRoot, 'index.html'), 'utf8');
-  if (!index.includes('My Split')) {
-    console.error('Synced index.html has no My Split tab. The PWA ref does not look like current main.');
+  const tabs = ['Home', 'Nutrition', 'Workout', 'Progress', 'Profile'];
+  if (!index.includes('id="tabbar"') || tabs.some((name) => !index.includes(`>${name}</span>`)) || !index.includes('Your daily overview') || !index.includes('id="homeRing"')) {
+    console.error('Synced index.html is missing the bottom bar or the Home daily overview.');
     process.exit(1);
   }
   if (!index.includes('<script src="native.js"></script>') || index.indexOf('native.js') > index.indexOf('src="app.js"')) {

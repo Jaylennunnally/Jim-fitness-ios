@@ -1,4 +1,4 @@
-const V='jim-shell-v-ios-261b586',SHELL=['./','index.html','demo.html','app.js','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png','demo.js','src/data/install.js','src/data/backend.js','src/data/foodSearch.js','src/data/browser-entry.js','src/data/jim-data.js','src/data/keys.js','src/data/mapSheet.js','src/data/repository.js','src/data/supabaseClient.js','native.js'];
+const V='jim-shell-v-ios-00bae4d',SHELL=['./','index.html','demo.html','app.js','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png','demo.js','src/data/install.js','src/data/backend.js','src/data/foodSearch.js','src/data/browser-entry.js','src/data/jim-data.js','src/data/keys.js','src/data/mapSheet.js','src/data/repository.js','src/data/supabaseClient.js','native.js'];
 // Precache from the network, not from HTTP cache. GitHub Pages sends max-age=600, and
 // cache.addAll would store that stale copy under the new name.
 async function putFresh(cache,url){

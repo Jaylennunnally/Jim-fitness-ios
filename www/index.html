@@ -6,8 +6,8 @@
 <title>JIM</title>
 <style>
 :root{--bg:#0a1128;--card:#121c3a;--card2:#18244a;--ink:#f2f6ff;--mute:#8a9bc4;--baby:#8ecbff;--sky:#4fa8ff;--p:#ff5f8f;--c:#ffd166;--f:#7ae7c7;--ok:#5be39a}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif}
-body{padding:calc(env(safe-area-inset-top) + 6px) 0 calc(env(safe-area-inset-bottom) + 30px);-webkit-user-select:none;user-select:none}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none !important}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif}
+body{padding:calc(env(safe-area-inset-top) + 6px) 0 0;-webkit-user-select:none;user-select:none}
 header{display:flex;align-items:center;justify-content:space-between;padding:8px 18px 14px}
 header h1{margin:0;font-size:30px;font-weight:800;letter-spacing:-.5px}header h1 small{display:block;font-size:13px;color:var(--mute);font-weight:600;letter-spacing:0}
 .nav{display:flex;gap:8px}.nav button,.ghost{border:0;background:var(--card2);color:var(--baby);width:38px;height:38px;border-radius:50%;font-size:18px}
@@ -29,7 +29,7 @@ svg text{fill:var(--mute);font-size:10px}
 #splash{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#16306e,#0a1128 70%);transition:opacity .35s}
 #splash img{width:118px;height:118px;border-radius:27px;box-shadow:0 14px 40px #000a;animation:pop .6s ease}#splash p{color:var(--baby);font-weight:700;letter-spacing:2px;margin-top:20px}
 @keyframes pop{from{transform:scale(.85);opacity:0}}
-#setup,#demoFail{display:none;padding:30px 22px}#setup h1,#demoFail h1{font-size:28px}#setup input{width:100%;margin:8px 0 16px;background:var(--card2);border:0;color:var(--ink);padding:14px;border-radius:14px;font-size:15px}#setup .btn,#demoFail .btn{width:100%;height:50px}
+#setup,#demoFail{display:none;padding:30px 22px calc(env(safe-area-inset-bottom) + 30px)}#setup h1,#demoFail h1{font-size:28px}#setup input{width:100%;margin:8px 0 16px;background:var(--card2);border:0;color:var(--ink);padding:14px;border-radius:14px;font-size:15px}#setup .btn,#demoFail .btn{width:100%;height:50px}
 #setup p,#demoFail p{color:var(--mute);font-size:14px;line-height:1.45}#setup label{font-size:13px;font-weight:700;color:var(--baby)}
 #setup .logo,#demoFail .logo{display:block;border-radius:15px;box-shadow:0 8px 24px #0008;margin-bottom:6px}#setup h1,#demoFail h1{margin:10px 0 6px}
 .steps{margin:0 0 18px;padding:14px 16px 14px 32px;background:var(--card);border-radius:16px;color:#d5def5;font-size:14px;line-height:1.45}.steps li{margin:4px 0}.steps b{color:var(--baby)}
@@ -38,7 +38,46 @@ svg text{fill:var(--mute);font-size:10px}
 .ghost.link{display:block;width:100%;height:44px;border-radius:14px;font-size:14px;margin-top:4px}.btn:disabled{opacity:.6}
 .fine{text-align:center;font-size:13px!important;margin-top:18px}.fine a{color:var(--baby)}
 .nav button:disabled{opacity:.3}.empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
-.views{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 14px 12px}.views button{height:52px;border:0;border-radius:16px;background:var(--card);color:var(--mute);font-weight:800;font-size:16px}.views button.on{background:var(--baby);color:#0a1128}
+#app{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+#dayHead,#homeHead{display:flex;align-items:center;justify-content:space-between;width:100%;gap:12px}
+.brand{margin:0;font-size:34px;font-weight:800;letter-spacing:-.8px;line-height:1;color:var(--baby)}
+#homeDate{margin:6px 0 0;font-size:12px;font-weight:700;letter-spacing:.7px;color:var(--mute)}
+.home-tools{display:flex;gap:8px;flex:none}
+.home-tools button{width:36px;height:36px;border:0;border-radius:50%;background:var(--card2);color:var(--baby);display:flex;align-items:center;justify-content:center;padding:0}
+.home-tools svg{width:18px;height:18px;display:block}
+.overview-title{margin:4px 18px 12px;font-size:26px;font-weight:800;letter-spacing:-.4px;color:var(--ink)}
+.home-hero{display:flex;align-items:center;gap:14px}
+.home-ring{position:relative;width:118px;height:118px;flex:none}
+.home-ring svg{display:block}
+.home-ring-label{position:absolute;inset:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.home-ring-label b{font-size:22px;font-weight:800;line-height:1;letter-spacing:-.4px}
+.home-ring-label span{margin-top:3px;font-size:9px;line-height:1.15;color:var(--mute);font-weight:700}
+.home-bars{flex:1;min-width:0;display:flex;flex-direction:column;gap:11px}
+.hbar{display:grid;grid-template-columns:1fr auto;column-gap:8px;row-gap:5px;align-items:baseline;font-size:13px;font-weight:700}
+.hbar span{color:var(--mute);font-size:12px;font-weight:600}
+.track{height:6px;border-radius:99px;background:#ffffff18;overflow:hidden}
+.hbar .track{grid-column:1 / -1}
+.track i{display:block;height:100%;border-radius:99px;width:0}
+.home-stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-top:16px;padding-top:14px;border-top:1px solid #ffffff14}
+.home-stats b{display:block;font-size:22px;font-weight:800;letter-spacing:-.3px}
+.home-stats span{color:var(--mute);font-size:12px;font-weight:600}
+.home-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 14px 14px}
+.home-actions button{min-height:92px;border:0;border-radius:18px;background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px 4px}
+.home-actions svg{width:26px;height:26px;display:block;color:var(--baby)}
+.home-actions button.on{box-shadow:inset 0 0 0 2px var(--baby)}
+.card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.card .card-top h2{margin:0}
+.card-top svg{width:18px;height:18px;color:var(--baby);flex:none}
+.home-focus{margin:0;font-size:28px;font-weight:800;letter-spacing:-.4px;line-height:1.15}
+#homeCount{margin:6px 0 0}
+.home-prog{margin:14px 0 4px}
+.home-prog i{background:linear-gradient(90deg,var(--baby),var(--sky))}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:#0b1430;border-top:1px solid #ffffff1f;padding:2px max(2px,env(safe-area-inset-left)) calc(env(safe-area-inset-bottom) + 6px) max(2px,env(safe-area-inset-right))}
+.tabbar button{flex:1 1 0;min-width:0;min-height:50px;margin:0;border:0;background:transparent;color:var(--mute);font:inherit;font-size:10px;font-weight:700;letter-spacing:.1px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 0 4px}
+.tabbar button.on{color:var(--baby)}
+.tabbar button svg{width:24px;height:24px;display:block}
+.tabbar button span{line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabbar button:focus-visible{outline:2px solid var(--baby);outline-offset:-4px;border-radius:12px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seg button{height:48px;border:0;border-radius:14px;background:var(--card2);color:var(--ink);font-weight:800;font-size:15px}.seg button.on{background:var(--baby);color:#0a1128}
 #backendSeg{margin:12px 0 18px}#backendLead{margin-bottom:0}
 .banner{color:var(--mute);font-size:13px;line-height:1.4;margin:12px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.banner:empty{display:none}
@@ -161,21 +200,40 @@ button.mealbtn{width:100%;text-align:left;background:transparent;border:0;color:
 <button type="button" class="btn" id="demoRetry">Try again</button>
 <button type="button" class="ghost link" id="demoExit">Leave demo</button></section>
 <main id="app" style="display:none">
-<header><h1 id="dlabel">Today<small id="dsub"></small></h1><div class="nav"><button type="button" id="prev">‹</button><button type="button" id="next">›</button><button type="button" id="ref" aria-label="Refresh">↻</button></div></header>
+<header>
+<div id="dayHead" hidden><h1 id="dlabel">Today<small id="dsub"></small></h1><div class="nav"><button type="button" id="prev">‹</button><button type="button" id="next">›</button><button type="button" id="ref" aria-label="Refresh">↻</button></div></div>
+<div id="homeHead"><div><p class="brand">JIM.</p><p id="homeDate"></p></div><div class="home-tools"><button type="button" id="homeBell" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg></button><button type="button" id="homeProfile" aria-label="Profile"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 19.2c1.2-2.8 3.4-4.2 6.5-4.2s5.3 1.4 6.5 4.2"/></svg></button></div></div>
+</header>
 <div id="refreshing" hidden role="status"><span class="spinner" aria-hidden="true"></span>Updating…</div>
-<div class="views" id="views"><button type="button" id="tabDash" class="on" aria-pressed="true">Nutrition</button><button type="button" id="tabSplit" aria-pressed="false">My Split</button></div>
 <div id="status"></div>
 <div id="dash">
-<div class="card"><h2>Calories</h2><div class="hero"><svg id="calRing" width="132" height="132"></svg><div><div class="big" id="left">–</div><div class="sub">remaining</div></div></div>
-<div class="eq"><div><b id="goal">–</b>Goal</div><div><b id="eaten">–</b>Food</div><div><b id="pct">–</b>of goal</div></div>
+<section id="homeView">
+<h2 class="overview-title">Your daily overview</h2>
+<div class="card" id="homeOverview"><div class="home-hero"><div class="home-ring"><svg id="homeRing" width="118" height="118"></svg><div class="home-ring-label"><b id="left">–</b><span>cal remaining</span></div></div><div class="home-bars" id="homeBars"></div></div>
+<div class="home-stats"><div><b id="goal">–</b><span>Goal</span></div><div><b id="eaten">–</b><span>Consumed</span></div><div><b id="pct">–</b><span>Daily goal</span></div></div></div>
+<div class="home-actions">
+<button type="button" id="logFood"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v6.5M10 3v6.5M7 7h3M8.5 7V21"/><path d="M16 3c2.4 1.4 3.2 3.4 3.2 5.6S18.2 13.5 16 13.5V21"/></svg><span>Log food</span></button>
+<button type="button" id="logWater"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.4 6 10.2a6 6 0 0 1-12 0C6 9.4 12 3 12 3z"/></svg><span>Log water</span></button>
+<button type="button" id="logWeight"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M5 8h14M12 6v8M8 21h8M12 14v7"/><path d="M5 8 2.2 13h5.6zM19 8l-2.8 5h5.6z"/></svg><span>Log weight</span></button>
+</div>
+<div class="card" id="homeEntry" hidden>
+<div class="qa" id="qaWeight" hidden><input id="qW" type="number" inputmode="decimal" placeholder="Weight (lb)" aria-label="Weight in pounds"><button type="button" data-f="weight">Log</button></div>
+<div class="qa" id="qaWater" hidden><input id="qH" type="number" inputmode="decimal" placeholder="Water (L)" aria-label="Water in liters"><button type="button" data-f="water">Add</button></div>
+<div id="msg"></div></div>
+<div class="card" id="cardWorkout"><div class="card-top"><h2>Today's workout</h2><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8v8M3.5 9.5v5M8.5 6.5v11M15.5 6.5v11M18 9.5v5M20.5 8v8M8.5 12h7"/></svg></div>
+<p class="home-focus" id="homeFocus">Today's workout</p>
+<p class="sub" id="homeCount">Open Workout for today's session.</p>
+<div class="track home-prog" aria-hidden="true"><i id="homeFill"></i></div>
+<button type="button" class="btn wide" data-act="start-workout">Start workout</button></div>
+</section>
+<div class="card" id="cardCalories" hidden><h2>Calories</h2><div class="hero"><svg id="calRing" width="132" height="132"></svg><div><div class="big" id="nutLeft">–</div><div class="sub">remaining</div></div></div>
+<div class="eq"><div><b id="nutGoal">–</b>Goal</div><div><b id="nutEaten">–</b>Food</div><div><b id="nutPct">–</b>of goal</div></div>
 <div id="goalEdit"></div></div>
-<div class="card"><h2>Macros</h2><div class="macros" id="macros"></div></div>
-<div class="card"><h2>Meals</h2><div id="meals"></div></div>
-<div id="library"></div>
-<div class="card"><h2>This week</h2><div class="week" id="week"></div><div class="stats" id="wstats"></div></div>
-<div class="card"><h2>Weight</h2><div id="wt"></div></div>
-<div class="card"><h2>Quick add</h2><div class="qa"><input id="qW" type="number" inputmode="decimal" placeholder="Weight (lb)"><button type="button" data-f="weight">Log</button></div>
-<div class="qa"><input id="qH" type="number" inputmode="decimal" placeholder="Water (L)"><button type="button" data-f="water">Add</button></div><div id="msg"></div></div>
+<div class="card" id="cardMacros" hidden><h2>Macros</h2><div class="macros" id="macros"></div></div>
+<div class="card" id="cardMeals" hidden><h2>Meals</h2><div id="meals"></div></div>
+<div id="library" hidden></div>
+<div class="card" id="cardWeek" hidden><h2>This week</h2><div class="week" id="week"></div><div class="stats" id="wstats"></div></div>
+<div class="card" id="cardWeight" hidden><h2>Weight</h2><div id="wt"></div></div>
 </div>
 <section id="splitView" style="display:none">
 <div class="card">
@@ -189,8 +247,20 @@ button.mealbtn{width:100%;text-align:left;background:transparent;border:0;color:
 </div>
 <div id="splitBody"></div>
 </section>
-<p style="text-align:center"><button type="button" class="ghost" style="width:auto;padding:0 14px;border-radius:12px;font-size:12px" id="reset">Change connection</button></p>
+<section id="profileView" style="display:none">
+<div class="card"><h2>Profile</h2>
+<div class="empty"><b>Profile is coming</b>Your account screen is not in this version yet. The connection saved on this phone stays as it is.</div>
+<button type="button" class="ghost link" id="reset">Change connection</button>
+</div>
 <p class="fine" id="build"></p>
+</section>
+<nav class="tabbar" id="tabbar" aria-label="Primary">
+<button type="button" id="tabHome" data-mode="home" class="on" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.2 12 4l8 7.2"/><path d="M6.5 10.2V20h11V10.2"/><path d="M10 20v-5h4v5"/></svg><span>Home</span></button>
+<button type="button" id="tabNutrition" data-mode="nutrition" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v6.5M10 3v6.5M7 7h3M8.5 7V21"/><path d="M16 3c2.4 1.4 3.2 3.4 3.2 5.6S18.2 13.5 16 13.5V21"/></svg><span>Nutrition</span></button>
+<button type="button" id="tabWorkout" data-mode="split" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8v8M3.5 9.5v5M8.5 6.5v11M15.5 6.5v11M18 9.5v5M20.5 8v8M8.5 12h7"/></svg><span>Workout</span></button>
+<button type="button" id="tabProgress" data-mode="progress" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19V10M12 19V5M19 19v-7"/></svg><span>Progress</span></button>
+<button type="button" id="tabProfile" data-mode="profile" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5.2 19.5c1.1-3.1 3.4-4.6 6.8-4.6s5.7 1.5 6.8 4.6"/></svg><span>Profile</span></button>
+</nav>
 </main>
 <div id="editor" hidden>
 <button type="button" id="editorScrim" aria-label="Close editor"></button>

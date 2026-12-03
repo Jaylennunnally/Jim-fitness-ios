@@ -6,14 +6,14 @@ Build 5 is Capacitor **6.2.2** (do not jump to Capacitor 7/8). Bundle id `com.ja
 
 ## Refresh the bundled web app
 
-`www/` does not track the PWA git history. When My Split, the Connect screen, or `src/data/` changes on PWA `main`, pull it in from this repo:
+`www/` does not track the PWA git history. Build 5’s committed copy is Jim-fitness-pwa branch `cursor/bottom-nav-626d` at `00bae4d6` (the Home daily overview and the five-tab bar). That branch is not `main`. A later `npm run sync-web` without `PWA_REF` copies `main` and would replace this bundle.
 
 ```bash
-npm run sync-web     # clones Jim-fitness-pwa main into www/ and re-applies the iOS hooks
-npx cap sync ios     # copies www/ into the Xcode app
+PWA_REF=cursor/bottom-nav-626d npm run sync-web
+npx cap sync ios
 ```
 
-`PWA_REF` overrides the branch or tag. The script writes `www/PWA_SOURCE.json` with the exact commit it copied. It copies the root shell and every local file `index.html`, `app.js`, or the service worker reaches, including `src/data/` (`install.js`, `jim-data.js`, `foodSearch.js`, and the modules they import). It does not copy Apps Script, Supabase functions, or env files. It refuses to finish if it cannot re-apply the shell hooks, if My Split is missing, or if the Google Sheet is no longer the default.
+`PWA_REF` overrides the branch or tag. The script writes `www/PWA_SOURCE.json` with the exact commit it copied. It copies the root shell and every local file `index.html`, `app.js`, or the service worker reaches, including `src/data/` (`install.js`, `jim-data.js`, `foodSearch.js`, and the modules they import). It does not copy Apps Script, Supabase functions, or env files. It refuses to finish if it cannot re-apply the shell hooks, if the bottom bar or Home overview is missing, or if Supabase is no longer the bundled default.
 
 What the script keeps on top of the PWA, and what to upstream later (do not push this repo’s copy back):
 

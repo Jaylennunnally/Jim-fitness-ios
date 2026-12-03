@@ -1,8 +1,8 @@
 {
   "repo": "https://github.com/Jaylennunnally/Jim-fitness-pwa",
-  "ref": "main",
-  "sha": "261b58656dd5b56126c857a547df1da06f822c95",
-  "syncedAt": "2026-12-03T22:07:28.608Z",
+  "ref": "cursor/bottom-nav-626d",
+  "sha": "00bae4d6c01fd343b1b87a5610b3b7365b7789db",
+  "syncedAt": "2026-12-03T22:51:20.522Z",
   "files": [
     "app.js",
     "apple-touch-icon.png",
