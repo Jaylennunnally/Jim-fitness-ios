@@ -1,8 +1,11 @@
 #!/usr/bin/env node
-/** Static checks for the iOS build-5 shell. No Xcode required. */
-import { existsSync, readFileSync } from 'node:fs';
+/** Static checks for the iOS shell. No Xcode required. */
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stampPublishableKey } from './stamp-publishable-key.mjs';
+import { ensureImplicitFlowComment } from './sync-web.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const failures = [];
@@ -41,6 +44,7 @@ for (const name of ['@capacitor/haptics', '@capacitor/local-notifications', '@ca
   check(name, /^6\./.test(version), `expected a 6.x plugin, got ${version || 'missing'}`);
 }
 check('sync-web script', pkg.scripts['sync-web'] === 'node scripts/sync-web.mjs', pkg.scripts['sync-web']);
+check('stamp-key script', pkg.scripts['stamp-key'] === 'node scripts/stamp-publishable-key.mjs', pkg.scripts['stamp-key'] || 'missing');
 
 const index = read('www/index.html');
 const app = read('www/app.js');
@@ -74,16 +78,26 @@ for (const pod of ['CapacitorHaptics', 'CapacitorLocalNotifications', 'Capacitor
 }
 
 const project = read('ios/App/App.xcodeproj/project.pbxproj');
+const literalTargets = project.split('IPHONEOS_DEPLOYMENT_TARGET = 17.0').length - 1;
+const recommendedTargets = project.split('IPHONEOS_DEPLOYMENT_TARGET = $(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)').length - 1
+  + project.split('IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)"').length - 1;
 check('no iOS 13 target', !project.includes('IPHONEOS_DEPLOYMENT_TARGET = 13.0'), 'project.pbxproj still has 13.0');
-check('iOS 17 target', project.split('IPHONEOS_DEPLOYMENT_TARGET = 17.0').length - 1 >= 4, 'expected project and App target Debug/Release at 17.0');
-check('build 5', project.split('CURRENT_PROJECT_VERSION = 5').length - 1 >= 2, 'CURRENT_PROJECT_VERSION is not 5');
+check('iOS 17 target', literalTargets + recommendedTargets >= 4, `expected project and App target Debug/Release at 17.0 or $(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET), found ${literalTargets} literal and ${recommendedTargets} recommended`);
+const buildVersions = [...project.matchAll(/CURRENT_PROJECT_VERSION = (\d+)/g)].map((match) => Number(match[1]));
+check('build number', buildVersions.length >= 2 && buildVersions.every((version) => version >= 6), `CURRENT_PROJECT_VERSION must be >= 6, found ${buildVersions.join(', ') || 'none'}`);
 check('marketing 1.0', project.includes('MARKETING_VERSION = 1.0'), 'MARKETING_VERSION changed');
-check('no development team', !project.includes('DEVELOPMENT_TEAM'), 'DEVELOPMENT_TEAM must stay unset');
+const teams = [...project.matchAll(/DEVELOPMENT_TEAM = ([A-Za-z0-9]+)/g)].map((match) => match[1]);
+// The project does not commit a team id. Automatic signing still uses J227UL4VX9 in Xcode.
+// A different team id fails. The old check rejected any DEVELOPMENT_TEAM.
+check('development team', teams.every((team) => team === 'J227UL4VX9'), `DEVELOPMENT_TEAM must be J227UL4VX9 when set, found ${teams.join(', ') || 'none'}`);
+check('automatic signing', project.includes('CODE_SIGN_STYLE = Automatic'), 'CODE_SIGN_STYLE is not Automatic');
 check('bundle id', project.includes('PRODUCT_BUNDLE_IDENTIFIER = com.jaylennunnally.jim'), 'bundle id changed');
 check('native refresh', read('ios/App/App/SceneDelegate.swift').includes('UIRefreshControl'), 'SceneDelegate has no refresh control');
 
 const plist = read('ios/App/App/Info.plist');
 check('export compliance', plist.includes('<key>ITSAppUsesNonExemptEncryption</key>') && plist.includes('<false/>'), 'missing ITSAppUsesNonExemptEncryption');
+check('no armv7', !plist.includes('<string>armv7</string>'), 'UIRequiredDeviceCapabilities still requires armv7');
+check('arm64 device', plist.includes('<string>arm64</string>'), 'UIRequiredDeviceCapabilities is missing arm64');
 
 const config = JSON.parse(read('capacitor.config.json'));
 check('webDir', config.webDir === 'www', config.webDir);
@@ -181,8 +195,94 @@ const choose = chooseAt >= 0 && chooseEnd > chooseAt ? app.slice(chooseAt, choos
 check('switch keeps storage', choose.includes("LS.setItem('jim_data_backend',next)") && !choose.includes('removeItem'), 'choosing a backend removes saved data');
 check('sheet keys kept', app.includes("LS.getItem('jim_url')") && app.includes("LS.getItem('jim_key')") && app.includes("LS.getItem('jim_data')") && app.includes("LS.getItem('jim_split_plan')"), 'Build 4 connection keys are no longer read');
 
+const gitignore = read('.gitignore');
+check('gitignore env', gitignore.includes('.env.local'), '.env.local is not gitignored');
+check('gitignore finder js', gitignore.includes('* 2.js'), 'Finder duplicate *.js pattern missing');
+check('gitignore finder any', gitignore.includes('* 2.*'), 'Finder duplicate pattern missing');
+const exampleEnv = read('.env.local.example');
+check('env example', exampleEnv.includes('SUPABASE_PUBLISHABLE_KEY=sb_publishable_UNSET'), '.env.local.example is missing the placeholder');
+check('env example is not a secret', !/sb_secret_[A-Za-z0-9]/.test(exampleEnv), '.env.local.example contains a secret key');
+
+const clientSource = read('www/src/data/supabaseClient.js');
+check('implicit flow comment', clientSource.includes("flowType: 'implicit'") && clientSource.includes('WKWebView'), 'www supabaseClient.js does not explain implicit flow');
+const pwaFlow = [
+  "      // Email links open in Safari, which does not have the app's PKCE verifier.",
+  '      // Implicit puts the session in the link so the public site can finish it.',
+  '      flowType: \'implicit\'',
+].join('\n');
+const rewritten = ensureImplicitFlowComment(`${pwaFlow}\n`);
+check('sync keeps flow comment', rewritten.includes('WKWebView') && rewritten.includes("flowType: 'implicit'") && !rewritten.includes('PKCE verifier'), 'sync-web would drop the WKWebView note');
+check('sync calls stamp', read('scripts/sync-web.mjs').includes('stampPublishableKey'), 'sync-web does not stamp the publishable key');
+
+function walkFiles(dir, skip, out = []) {
+  if (!existsSync(dir)) return out;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (skip.has(entry.name)) continue;
+    const abs = join(dir, entry.name);
+    if (entry.isDirectory()) walkFiles(abs, skip, out);
+    else out.push(abs);
+  }
+  return out;
+}
+const skipped = new Set(['node_modules', 'Pods', 'public', '.git']);
+const tracked = walkFiles(root, skipped).filter((file) => !/\.(png|jpg|jpeg|webp|ico)$/i.test(file));
+const leaked = [];
+for (const file of tracked) {
+  const text = readFileSync(file, 'utf8');
+  for (const match of text.matchAll(/sb_publishable_[A-Za-z0-9_]+/g)) {
+    if (match[0] !== 'sb_publishable_UNSET') leaked.push(`${file.slice(root.length + 1)} has ${match[0]}`);
+  }
+  for (const match of text.matchAll(/sb_secret_[A-Za-z0-9_]+/g)) {
+    leaked.push(`${file.slice(root.length + 1)} has a secret key`);
+  }
+}
+check('no committed key', leaked.length === 0, leaked.join('; '));
+const duplicates = walkFiles(join(root, 'www'), new Set()).filter((file) => / 2\./.test(file.split('/').pop()));
+check('no finder duplicates', duplicates.length === 0, duplicates.map((file) => file.slice(root.length + 1)).join(', '));
+const configPath = join(root, 'www/src/data/supabaseConfig.js');
+if (existsSync(configPath)) {
+  const configText = readFileSync(configPath, 'utf8');
+  check('committed config stays unset', configText.includes("'sb_publishable_UNSET'") || configText.includes('"sb_publishable_UNSET"'), 'www supabaseConfig.js is not the UNSET placeholder');
+}
+
+const stampRoot = mkdtempSync(join(tmpdir(), 'jim-stamp-'));
+try {
+  const configFile = join(stampRoot, 'www/src/data/supabaseConfig.js');
+  const bundleFile = join(stampRoot, 'www/src/data/jim-data.js');
+  mkdirSync(dirname(configFile), { recursive: true });
+  const unsetConfig = "export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_UNSET';\n";
+  const unsetBundle = 'var SUPABASE_PUBLISHABLE_KEY = "sb_publishable_UNSET";\n';
+  writeFileSync(configFile, unsetConfig);
+  writeFileSync(bundleFile, unsetBundle);
+  const missing = stampPublishableKey({ root: stampRoot, env: {} });
+  check('stamp warns without key', missing.ok && missing.stamped === 0 && readFileSync(configFile, 'utf8') === unsetConfig, 'a missing key changed the placeholder or failed');
+  writeFileSync(join(stampRoot, '.env.local'), 'SUPABASE_PUBLISHABLE_KEY=sb_publishable_UNSET\n');
+  const placeholder = stampPublishableKey({ root: stampRoot, env: {} });
+  check('stamp ignores placeholder', placeholder.ok && placeholder.stamped === 0 && readFileSync(configFile, 'utf8') === unsetConfig, 'the UNSET placeholder was written into the app');
+  const secret = stampPublishableKey({ root: stampRoot, env: { SUPABASE_PUBLISHABLE_KEY: 'sb_secret_' + 'NO' } });
+  check('stamp refuses secret', !secret.ok && readFileSync(configFile, 'utf8') === unsetConfig, 'a secret key was stamped');
+  const service = jwt({ role: 'service_role' });
+  const serviceResult = stampPublishableKey({ root: stampRoot, env: { SUPABASE_PUBLISHABLE_KEY: service } });
+  check('stamp refuses service role', !serviceResult.ok && readFileSync(bundleFile, 'utf8') === unsetBundle, 'a service-role key was stamped');
+  const anon = jwt({ role: 'anon' });
+  const anonResult = stampPublishableKey({ root: stampRoot, env: { SUPABASE_PUBLISHABLE_KEY: anon } });
+  check('stamp refuses anon jwt', !anonResult.ok && readFileSync(configFile, 'utf8') === unsetConfig, 'a legacy anon JWT was stamped');
+  const publishable = 'sb_publishable_' + 'TESTKEY';
+  const stamped = stampPublishableKey({ root: stampRoot, env: { SUPABASE_PUBLISHABLE_KEY: publishable } });
+  const configAfter = readFileSync(configFile, 'utf8');
+  const bundleAfter = readFileSync(bundleFile, 'utf8');
+  check('stamp writes publishable key', stamped.ok && stamped.stamped === 2 && configAfter.includes(`'${publishable}'`) && bundleAfter.includes(`"${publishable}"`) && !configAfter.includes('UNSET'), 'the placeholder was not replaced');
+} finally {
+  rmSync(stampRoot, { recursive: true, force: true });
+}
+
 if (failures.length) {
   console.error(failures.map((line) => `FAIL ${line}`).join('\n'));
   process.exit(1);
 }
-console.log(`Build 5 checks passed. PWA ${source.sha.slice(0, 7)} bundled in www/.`);
+console.log(`Build ${buildVersions[0]} checks passed. PWA ${source.sha.slice(0, 7)} bundled in www/.`);
+
+function jwt(payload) {
+  const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  return `${encode({ alg: 'none' })}.${encode(payload)}.sig`;
+}

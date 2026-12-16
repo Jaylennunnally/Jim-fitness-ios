@@ -25,7 +25,9 @@ export function createSupabaseClient(url, key, { role = 'browser' } = {}) {
     auth: {
       persistSession: !secret,
       autoRefreshToken: !secret,
-      detectSessionInUrl: !secret
+      detectSessionInUrl: !secret,
+      // Email links open in Safari, which does not share storage with WKWebView, so PKCE would strand users.
+      flowType: 'implicit'
     }
   });
 }

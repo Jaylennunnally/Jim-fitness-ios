@@ -12,12 +12,16 @@
  * The bundled phone defaults to Supabase. A one-time migration moves a saved
  * Google Sheet choice onto Supabase without deleting the sheet link, token,
  * or cached data. Choosing Google Sheet after that stays on the sheet.
+ * After the copy, scripts/stamp-publishable-key.mjs writes SUPABASE_PUBLISHABLE_KEY
+ * from .env.local into the sb_publishable_UNSET placeholder when a key is present.
+ * A missing key warns and leaves the placeholder so build 5 phones keep their saved key.
  */
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, normalize } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { dirname, join, normalize, resolve } from 'node:path';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+import { reportStamp, stampPublishableKey } from './stamp-publishable-key.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const www = join(root, 'www');
@@ -36,6 +40,32 @@ const rootFiles = [
 ];
 const assetExt = new Set(['js', 'mjs', 'css', 'html', 'json', 'png', 'svg', 'webp', 'ico', 'woff', 'woff2']);
 
+export function ensureImplicitFlowComment(source) {
+  if (source.includes('WKWebView')) return source;
+  const flow = /^([ \t]*)flowType:\s*(['"])implicit\2/m;
+  const match = flow.exec(source);
+  if (!match) return source;
+  const pad = match[1];
+  const comment = `${pad}// Email links open in Safari, which does not share storage with WKWebView, so PKCE would strand users.\n`;
+  const prior = source.slice(0, match.index);
+  const pwaNote = `${pad}// Email links open in Safari, which does not have the app's PKCE verifier.\n${pad}// Implicit puts the session in the link so the public site can finish it.\n`;
+  if (prior.endsWith(pwaNote)) {
+    return source.slice(0, match.index - pwaNote.length) + comment + source.slice(match.index);
+  }
+  return source.slice(0, match.index) + comment + source.slice(match.index);
+}
+
+function applyImplicitFlowComment(rel) {
+  const file = join(root, rel);
+  if (!existsSync(file)) return;
+  const before = readFileSync(file, 'utf8');
+  const after = ensureImplicitFlowComment(before);
+  if (after !== before) writeFileSync(file, after);
+}
+
+const isDirect = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+
+function main() {
 const dir = mkdtempSync(join(tmpdir(), 'jim-pwa-'));
 try {
   execFileSync('git', ['clone', '--depth', '1', '--branch', ref, repo, dir], { stdio: 'inherit' });
@@ -49,6 +79,7 @@ try {
   const files = discoverAssets(dir, rootFiles);
   rmSync(join(www, 'src'), { recursive: true, force: true });
   for (const file of files) {
+    if (isFinderDuplicate(file)) continue;
     const dest = join(www, file);
     mkdirSync(dirname(dest), { recursive: true });
     cpSync(join(dir, file), dest);
@@ -59,6 +90,8 @@ try {
   writeFileSync(join(www, 'index.html'), injectNativeScript(readFileSync(join(www, 'index.html'), 'utf8')));
   writeFileSync(join(www, 'src/data/backend.js'), patchBackend(readFileSync(join(www, 'src/data/backend.js'), 'utf8')));
   writeFileSync(join(www, 'index.html'), patchSupabaseDefault(readFileSync(join(www, 'index.html'), 'utf8')));
+  applyImplicitFlowComment('www/src/data/supabaseClient.js');
+  applyImplicitFlowComment('ios/App/App/public/src/data/supabaseClient.js');
   assertBundledApp(www);
   writeFileSync(join(www, 'PWA_SOURCE.json'), JSON.stringify({
     repo: 'https://github.com/Jaylennunnally/Jim-fitness-pwa',
@@ -74,9 +107,23 @@ try {
       'Supabase is the default. jim_backend_default_supabase migrates a saved Google Sheet choice once and does not delete jim_url, jim_key, or jim_data. Choosing Google Sheet after that stays on the sheet.',
     ],
   }, null, 2) + '\n');
+  const stamped = stampPublishableKey({ root });
+  reportStamp(stamped);
+  if (!stamped.ok) {
+    process.exitCode = 1;
+    return;
+  }
   console.log(`Synced PWA ${sha} (${ref}) into www/ (${files.length} files)`);
 } finally {
   rmSync(dir, { recursive: true, force: true });
+}
+}
+
+if (isDirect) main();
+
+function isFinderDuplicate(rel) {
+  const base = String(rel || '').split('/').pop();
+  return / 2\./.test(base);
 }
 
 function discoverAssets(checkout, seeds) {
@@ -89,6 +136,10 @@ function discoverAssets(checkout, seeds) {
     if (!existsSync(abs) || !statSync(abs).isFile()) {
       console.error(`PWA checkout is missing ${rel}. Refusing to leave www/ half-updated.`);
       process.exit(1);
+    }
+    if (isFinderDuplicate(rel)) {
+      console.warn(`Skipping Finder duplicate ${rel}.`);
+      continue;
     }
     found.add(rel);
     let text;
