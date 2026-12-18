@@ -2,3 +2,8 @@ node_modules/
 ios/App/Pods/
 ios/App/App/public/
 .DS_Store
+.env.local
+
+# macOS Finder duplicates ("File 2.js", "File 2.png"). Never commit or bundle them.
+* 2.js
+* 2.*

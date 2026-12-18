@@ -2,7 +2,7 @@
 
 This wraps the JIM PWA in a real iOS app. Capacitor’s `webDir` is `www/`. That folder is a copy of the static shell from [Jim-fitness-pwa](https://github.com/Jaylennunnally/Jim-fitness-pwa) (`index.html`, `app.js`, `src/data/`, icons, and the demo), plus `native.js` for the iOS shell. On the phone, Supabase is the default. The first launch of this build sets that choice once, including a phone that was on the Google Sheet, and it does not delete the saved sheet link, token, or cached sheet data. Connect can switch back to the sheet, and that later choice stays. The sheet path still uses your Apps Script JSON API (Code.v2), deployed with **Who has access: Anyone**, plus your token (see the PWA README). Nothing in this repo is a key, token, or password.
 
-Build 5 is Capacitor **6.2.2** (do not jump to Capacitor 7/8). Bundle id `com.jaylennunnally.jim`. Marketing version **1.0**, build number **5**. The app and every Pod target use iOS **17.0**.
+Build 6 is Capacitor **6.2.2** (do not jump to Capacitor 7/8). Bundle id `com.jaylennunnally.jim`. Marketing version **1.0**, build number **6**. The app and every Pod target use iOS **17.0**. Signing stays Automatic. This repo does not set `DEVELOPMENT_TEAM`. For Archive, choose team **J227UL4VX9** in Xcode.
 
 ## Refresh the bundled web app
 
@@ -51,28 +51,43 @@ In Xcode:
 4. On the iPhone: Settings → Privacy & Security → **Developer Mode** → On (restarts the phone). Then Settings → General → **VPN & Device Management** → your Apple ID → **Trust**.
 5. Open JIM, paste your `/exec` link and token on the setup screen once.
 
-## Archive and upload (build 5)
+## Archive and upload (build 6)
 
 On the Mac, after this branch is merged, from a clean tree (stash local edits first if `git pull` would overwrite them):
 
 ```bash
-git stash push -u -m "wip before build 5"   # only if you have local changes
+git stash push -u -m "wip before build 6"   # only if you have local changes
 git checkout main
 git pull
 npm install
+```
+
+Create `.env.local` in the repo root (it is gitignored). Put only the publishable key in it:
+
+```bash
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
+
+Never put an `sb_secret_` or service-role key in that file. If Finder made copies named like `keys 2.js` under `www/src/data`, delete those. Then refresh the web bundle and the Xcode project. `npm run sync-web` copies PWA `main` and stamps the key into `www/src/data/supabaseConfig.js` and the bundled `jim-data.js`. If `.env.local` has no key, sync warns and continues; phones that already saved a key on build 5 still sign in.
+
+```bash
+find www/src/data \( -name '* 2.js' -o -name '* 2.*' \) -delete
+npm run sync-web
 npx cap sync ios
 npx cap open ios
 ```
 
+Do not commit the stamped files. The copy in git stays `sb_publishable_UNSET`.
+
 In Xcode, open **App.xcworkspace** (not the `.xcodeproj`). Confirm:
 
-- Target **App** → **Signing & Capabilities** → Team is your Apple Developer team, Automatically manage signing is on. This repo does not set `DEVELOPMENT_TEAM`.
-- Target **App** → **General** → Version **1.0**, Build **5**.
+- Target **App** → **Signing & Capabilities** → Team **J227UL4VX9**, Automatically manage signing is on. This repo does not set `DEVELOPMENT_TEAM`.
+- Target **App** → **General** → Version **1.0**, Build **6**.
 - Deployment target **iOS 17.0**. Product → Clean Build Folder, then **Product → Archive**.
 - In the Organizer: **Distribute App → App Store Connect → Upload**.
 - Export compliance is answered in `Info.plist` (`ITSAppUsesNonExemptEncryption` = NO). If App Store Connect still asks, choose **None of the algorithms**.
 
-Build 4 on the phone uses the Google Sheet. Build 5 opens on Supabase. The saved sheet link and token are still on the phone. Enter the Supabase project URL, publishable or anon key, email, and password on that phone, or tap **Google Sheet** to use the saved sheet again. Those Supabase values are typed on the device. They are not in this repo. Copying the sheet into Supabase is a separate step, `scripts/migrate-from-sheet.mjs` in Jim-fitness-pwa, and this build does not run it.
+Build 4 on the phone uses the Google Sheet. Build 5 opens on Supabase. The saved sheet link and token are still on the phone. Build 6 can stamp the publishable key into the local bundle before Archive. That stamped copy is not committed. If the placeholder is still `sb_publishable_UNSET`, enter the Supabase project URL, publishable key, email, and password on that phone, or tap **Google Sheet** to use the saved sheet again. Nothing committed in this repo is a real key. Copying the sheet into Supabase is a separate step, `scripts/migrate-from-sheet.mjs` in Jim-fitness-pwa, and this build does not run it.
 
 ## The catch with a free Apple ID
 

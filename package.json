@@ -2,8 +2,10 @@
   "name": "jim-fitness-ios",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "sync-web": "node scripts/sync-web.mjs",
+    "stamp-key": "node scripts/stamp-publishable-key.mjs",
     "sync": "npx cap sync ios",
     "open": "npx cap open ios",
     "test": "node scripts/check-build.mjs"
